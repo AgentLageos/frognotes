@@ -39,7 +39,10 @@ class DocumentStore {
   ///
   /// Waits for the saves requested before, so a page that left the loaded window (save queued)
   /// and comes back right away is read in its saved version, not the older one in the file.
-  Future<List<PageModel>> loadPages(List<int> pageIDs) async {
+  ///
+  /// [remember] false: only reading (page grid thumbnails); the pages are not recorded as the
+  /// version in the file, so the save bookkeeping stays with the pages the document holds.
+  Future<List<PageModel>> loadPages(List<int> pageIDs, {bool remember = true}) async {
     if (pageIDs.isEmpty || _closed) return [];
     await _saveChain;
     if (_closed) return [];
@@ -51,8 +54,10 @@ class DocumentStore {
         for (final id in pageIDs)
           if (records[id] != null) records[id]!,
       ]);
-      for (final page in pages) {
-        _stored[page.pageID] = page;
+      if (remember) {
+        for (final page in pages) {
+          _stored[page.pageID] = page;
+        }
       }
       PerfLog.log('loadPages ${pageIDs.length}: read ${(decodeStart - readStart).toStringAsFixed(1)} ms, '
           'decode ${(PerfLog.now() - decodeStart).toStringAsFixed(1)} ms (wall; '

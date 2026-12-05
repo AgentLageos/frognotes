@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:frognotes/features/editor/components/top_bar/editor_top_bar_panel.dart';
 import 'package:frognotes/features/editor/models/page/document_model.dart';
 import 'package:frognotes/features/editor/models/page/image_model.dart';
-import 'package:frognotes/features/editor/models/page/page_model.dart';
 import 'package:flutter/material.dart';
 // for PointerDeviceKind
 import 'dart:ui' as ui;
@@ -31,10 +30,13 @@ class EditorTopBar extends ConsumerWidget implements PreferredSizeWidget {
 
 
 
-  EditorTopBar({super.key, required this.docID});
+  EditorTopBar({super.key, required this.docID, this.onOpenPageGrid});
 
   /// The document shown in the editor.
   final int docID;
+
+  /// Opens the page grid (the editor moves to the chosen page afterwards).
+  final VoidCallback? onOpenPageGrid;
 
 
 
@@ -94,9 +96,15 @@ class EditorTopBar extends ConsumerWidget implements PreferredSizeWidget {
 
                   Spacer(),
                   IconButton(
+                    onPressed: onOpenPageGrid,
+                    tooltip: AppLocalizations.of(context)!.pages,
+                    icon: Icon(Icons.grid_view, color: Theme.of(context).colorScheme.onPrimary,),
+                    padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+                  ),
+                  IconButton(
                     onPressed: () async {
                       document = ref.read(documentProvider(docID));
-                      await ref.read(documentProvider(docID).notifier).modifyPages([PageModel(strokes: [], backgroundStrokes: document.defaultPage.backgroundStrokes, images: [], pageWidth: document.defaultPage.pageWidth, pageHeight: document.defaultPage.pageHeight, pageColor: document.defaultPage.pageColor)], [document.currentPageIndex+1], []);
+                      await ref.read(documentProvider(docID).notifier).insertBlankPage(document.currentPageIndex + 1);
                     },
                     icon: Icon(Icons.note_add, color: Theme.of(context).colorScheme.onPrimary,),
                     padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),

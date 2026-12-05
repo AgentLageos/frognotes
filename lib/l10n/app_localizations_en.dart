@@ -955,4 +955,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loaded_pages_hint => 'Pages kept in memory around the current page. More pages: smoother scrolling, more memory.';
+
+  @override
+  String get pages => 'Pages';
+
+  @override
+  String page_number(int number) {
+    return 'Page $number';
+  }
+
+  @override
+  String get page_duplicate => 'Duplicate';
+
+  @override
+  String get page_insert_after => 'Insert blank page after';
+
+  @override
+  String get page_delete => 'Delete';
+
+  @override
+  String get page_grid_hint => 'Tap a page to go there. Hold and drag to move it.';
 }
