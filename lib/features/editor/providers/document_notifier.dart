@@ -11,6 +11,7 @@ import '../data/document_store.dart';
 import '../models/commands/command.dart';
 import '../models/commands/modify_elements_command.dart';
 import '../models/commands/modify_pages_command.dart';
+import '../models/commands/move_page_command.dart';
 import '../models/commands/undo_history.dart';
 import '../models/page/document_model.dart';
 import '../models/page/document_view.dart';
@@ -187,6 +188,14 @@ class DocumentNotifier extends Notifier<DocumentModel> {
     return state.loadedPage(pageID) ?? (await _store.loadPages([pageID])).firstOrNull;
   }
 
+  /// Current version of page [pageID] for showing it (page grid): the loaded one, or the one in
+  /// the file, read without loading it into the document. Null if there is no such page.
+  Future<PageModel?> pageForPreview(int pageID) async {
+    final loaded = state.loadedPage(pageID);
+    if (loaded != null) return loaded;
+    return (await _store.loadPages([pageID], remember: false)).firstOrNull;
+  }
+
   void _replacePage(PageModel page) {
     state = state.copyWith(pages: [
       for (final p in state.pages) p.pageID == page.pageID ? page : p,
@@ -283,6 +292,67 @@ class DocumentNotifier extends Notifier<DocumentModel> {
             return newPage;
           }(),
     ];
+  }
+
+  /// Moves page [pageID] to position [toIndex] in the page list (counted after the move) and
+  /// records it for undo. The current page stays the same page (by ID).
+  Future<void> movePage(int pageID, int toIndex) async {
+    final from = state.pageList.indexOf(pageID);
+    if (from == -1) return;
+    toIndex = toIndex.clamp(0, state.pageList.length - 1);
+    if (from == toIndex) return;
+    _addCommands([MovePageCommand(pageID: pageID, fromIndex: from, toIndex: toIndex)]);
+    await movePageExecute(pageID, toIndex);
+  }
+
+  /// Applies a page move without recording it (used by undo/redo).
+  Future<void> movePageExecute(int pageID, int toIndex) async {
+    final doc = state;
+    final from = doc.pageList.indexOf(pageID);
+    if (from == -1) {
+      print("document_notifier: movePageExecute: page $pageID not found");
+      return;
+    }
+    print("document_notifier: movePageExecute: page $pageID from $from to $toIndex");
+    List<T> moved<T>(List<T> list) {
+      final result = [...list];
+      if (from >= result.length) return result;
+      result.insert(toIndex.clamp(0, result.length - 1), result.removeAt(from));
+      return result;
+    }
+
+    final currentID = doc.currentPageID;
+    final pageList = moved(doc.pageList);
+    state = doc.copyWith(pageList: pageList, pageHeights: moved(doc.pageHeights), pageWidths: moved(doc.pageWidths));
+    // Rebuilds the loaded window in the new order and saves the page list with the metadata.
+    await setCurrentPageIndex(currentID == null ? doc.currentPageIndex : pageList.indexOf(currentID));
+  }
+
+  /// Inserts a copy of page [pageID] right after it (one undo step). The copy's strokes, images
+  /// and text boxes get new IDs; image contents are shared.
+  Future<void> duplicatePage(int pageID) async {
+    final index = state.pageList.indexOf(pageID);
+    final page = await _currentPage(pageID);
+    if (index == -1 || page == null || !ref.mounted) {
+      print("document_notifier: duplicatePage: page $pageID not found");
+      return;
+    }
+    final copy = page.copyWith(
+      pageID: IdGenerator.next(),
+      strokes: [for (final s in page.strokes) s.copy()],
+      images: [for (final i in page.images) i.copy()],
+      texts: [for (final t in page.texts) t.copy()],
+    );
+    await modifyPages([copy], [state.pageList.indexOf(pageID) + 1], []);
+  }
+
+  /// Inserts an empty page like the document's default page at position [index] (one undo step).
+  Future<void> insertBlankPage(int index) {
+    final page = state.defaultPage;
+    return modifyPages([
+      PageModel(strokes: [], backgroundStrokes: page.backgroundStrokes, images: [], pageWidth: page.pageWidth,
+          pageHeight: page.pageHeight, pageColor: page.pageColor),
+    ], [index], []);
   }
 
   // ============================================================
@@ -546,6 +616,8 @@ class DocumentNotifier extends Notifier<DocumentModel> {
     } else if (command is ModifyPagesCommand) {
       await modifyPagesExecute(command.removePages, command.removePageIndexes,
           [for (final p in command.addPages) p.pageID]);
+    } else if (command is MovePageCommand) {
+      await movePageExecute(command.pageID, command.fromIndex);
     }
     if (ref.mounted) state = state.copyWith(commandIndex: doc.commandIndex - 1);
   });
@@ -565,6 +637,8 @@ class DocumentNotifier extends Notifier<DocumentModel> {
     } else if (command is ModifyPagesCommand) {
       await modifyPagesExecute(command.addPages, command.addPageIndexes,
           [for (final p in command.removePages) p.pageID]);
+    } else if (command is MovePageCommand) {
+      await movePageExecute(command.pageID, command.toIndex);
     }
     if (ref.mounted) state = state.copyWith(commandIndex: doc.commandIndex + 1);
   });

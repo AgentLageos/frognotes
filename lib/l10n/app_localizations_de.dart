@@ -955,4 +955,24 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get loaded_pages_hint => 'Seiten, die um die aktuelle Seite herum im Speicher bleiben. Mehr Seiten: flüssigeres Scrollen, mehr Speicher.';
+
+  @override
+  String get pages => 'Seiten';
+
+  @override
+  String page_number(int number) {
+    return 'Seite $number';
+  }
+
+  @override
+  String get page_duplicate => 'Duplizieren';
+
+  @override
+  String get page_insert_after => 'Leere Seite danach einfügen';
+
+  @override
+  String get page_delete => 'Löschen';
+
+  @override
+  String get page_grid_hint => 'Tippen springt zur Seite. Halten und ziehen verschiebt sie.';
 }

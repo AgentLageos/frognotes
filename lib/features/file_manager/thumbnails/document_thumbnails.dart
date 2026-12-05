@@ -1,20 +1,17 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show compute;
-import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'package:frognotes/core/bnf/bnf_repository.dart';
-import 'package:frognotes/core/utils/draw_strokes.dart';
+import 'package:frognotes/core/utils/page_thumbnail.dart';
 import 'package:frognotes/src/rust/api/pdf.dart';
 
 import '../../editor/models/page/page_model.dart';
-import '../../editor/models/page/stroke.dart';
 import '../../editor/rendering/pdf_pages.dart' show Pdfium, imageFromRgba;
 import '../../settings/models/settings.dart' show ThumbnailPage;
 
@@ -220,23 +217,13 @@ class DocumentThumbnails {
     final info = await pdfOpen(path: path, offset: 0, length: length);
     try {
       if (info.pageSizes.length < 2) return null;
-      final size = _size(info.pageSizes[0], info.pageSizes[1]);
+      final size = thumbnailSize(info.pageSizes[0], info.pageSizes[1], maxWidth: width, maxHeight: maxHeight);
       final rgba = await pdfRender(handle: info.handle, page: 0, pageWidth: size.width, pageHeight: size.height,
           x: 0, y: 0, width: size.width, height: size.height);
       return await imageFromRgba(rgba, size.width, size.height);
     } finally {
       await pdfClose(handle: info.handle);
     }
-  }
-
-  /// Thumbnail size in pixels for a page of [pageWidth] × [pageHeight] (any unit).
-  static ({int width, int height, double scale}) _size(double pageWidth, double pageHeight) {
-    final scale = math.min(width / pageWidth, maxHeight / pageHeight);
-    return (
-      width: math.max(1, (pageWidth * scale).round()),
-      height: math.max(1, (pageHeight * scale).round()),
-      scale: scale,
-    );
   }
 
   /// The first or last page of a note.
@@ -258,67 +245,9 @@ class DocumentThumbnails {
     }
   }
 
-  Future<ui.Image?> _paintPage(BnfRepository repository, PageModel page) async {
-    if (page.pageWidth <= 0 || page.pageHeight <= 0) return null;
-    final size = _size(page.pageWidth, page.pageHeight);
-    final scale = size.scale;
-
-    // Pictures first (async), then everything is drawn in one go.
-    ui.Image? pdf;
-    final background = page.pdfBackground;
-    if (background != null) pdf = await _renderEmbeddedPdf(repository, background, size.width, size.height);
-    final pictures = <({ui.Image image, Rect rect, double rotation})>[];
-    for (final image in [?page.backgroundImage, ...page.images]) {
-      try {
-        final codec = await ui.instantiateImageCodec(image.bytes,
-            targetWidth: math.max(1, (image.width * scale).ceil()), targetHeight: math.max(1, (image.height * scale).ceil()));
-        final frame = await codec.getNextFrame();
-        codec.dispose();
-        pictures.add((image: frame.image, rect: image.position & Size(image.width, image.height), rotation: image.rotation));
-      } catch (e) {
-        print('document_thumbnails: an image of page ${page.pageID} could not be decoded: $e');
-      }
-    }
-
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder);
-    canvas.scale(scale);
-    final pageRect = Offset.zero & Size(page.pageWidth, page.pageHeight);
-    canvas.drawRect(pageRect, Paint()..color = page.pageColor);
-    if (pdf != null) {
-      canvas.drawImageRect(pdf, Offset.zero & Size(pdf.width.toDouble(), pdf.height.toDouble()), pageRect,
-          Paint()..filterQuality = FilterQuality.medium);
-    }
-    drawStrokes(canvas, page.backgroundStrokes, 1, 0);
-    for (final picture in pictures) {
-      final center = picture.rect.center;
-      canvas.save();
-      canvas.translate(center.dx, center.dy);
-      canvas.rotate(picture.rotation);
-      canvas.translate(-center.dx, -center.dy);
-      canvas.drawImageRect(picture.image,
-          Offset.zero & Size(picture.image.width.toDouble(), picture.image.height.toDouble()), picture.rect,
-          Paint()..filterQuality = FilterQuality.medium);
-      canvas.restore();
-    }
-    // Markers under the text, text under the ink, as in the editor.
-    drawStrokes(canvas, [for (final s in page.strokes) if (s.ink == StrokeInk.marker) s], 1, 0);
-    for (final text in page.texts) {
-      text.paint(canvas);
-    }
-    drawStrokes(canvas, [for (final s in page.strokes) if (s.ink != StrokeInk.marker) s], 1, 0);
-
-    final picture = recorder.endRecording();
-    try {
-      return await picture.toImage(size.width, size.height);
-    } finally {
-      picture.dispose();
-      pdf?.dispose();
-      for (final p in pictures) {
-        p.image.dispose();
-      }
-    }
-  }
+  Future<ui.Image?> _paintPage(BnfRepository repository, PageModel page) =>
+      paintPageThumbnail(page, maxWidth: width, maxHeight: maxHeight,
+          renderPdf: (background, w, h) => _renderEmbeddedPdf(repository, background, w, h));
 
   Future<ui.Image?> _renderEmbeddedPdf(BnfRepository repository, PdfBackground background, int width, int height) async {
     final data = repository.pdfData(background.blockID);

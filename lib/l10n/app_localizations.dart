@@ -1918,6 +1918,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pages kept in memory around the current page. More pages: smoother scrolling, more memory.'**
   String get loaded_pages_hint;
+
+  /// No description provided for @pages.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get pages;
+
+  /// No description provided for @page_number.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {number}'**
+  String page_number(int number);
+
+  /// No description provided for @page_duplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'Duplicate'**
+  String get page_duplicate;
+
+  /// No description provided for @page_insert_after.
+  ///
+  /// In en, this message translates to:
+  /// **'Insert blank page after'**
+  String get page_insert_after;
+
+  /// No description provided for @page_delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get page_delete;
+
+  /// No description provided for @page_grid_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a page to go there. Hold and drag to move it.'**
+  String get page_grid_hint;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

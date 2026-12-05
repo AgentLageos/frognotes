@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:frognotes/features/editor/models/tools/tool.dart';
 import 'components/document_widget.dart';
+import 'components/page_grid/page_grid_screen.dart';
 
 
 
@@ -135,7 +136,7 @@ class _EditorState extends ConsumerState<Editor> with WidgetsBindingObserver {
     return Scaffold(
       //backgroundColor: Colors.grey[300],                                //background behind pages
       backgroundColor: HSLColor.fromColor(Theme.of(context).colorScheme.surface).withLightness((HSLColor.fromColor(Theme.of(context).colorScheme.surface).lightness * 0.8).clamp(0.0, 1.0)).toColor(),
-      appBar: EditorTopBar(docID: docID,
+      appBar: EditorTopBar(docID: docID, onOpenPageGrid: _openPageGrid,
           //onAddPage: _addPage, onRemovePage: _removePage, onSave: saveAsBnf, onUndo: undo, onRedo: redo, currentPage: currentPage, page: _documentWidgetKey.currentState?.getPage(currentPage.value)
       ),           //topbar menu
       body: LayoutBuilder(                                              //pages
@@ -214,6 +215,41 @@ class _EditorState extends ConsumerState<Editor> with WidgetsBindingObserver {
     // Inverse of _rememberView; the horizontal limits are applied by _onTransformationChanged.
     _customTransformationController.value = Matrix4.identity()
       ..translateByDouble(screenWidth / 2 - zoom * (view.x + screenWidth / 2), middle - zoom * view.y, 0, 1)
+      ..scaleByDouble(zoom, zoom, zoom, 1);
+  }
+
+  /// Opens the page grid. Afterwards the editor shows the page tapped there (its top, at the same
+  /// zoom), or, if none was tapped, the place it showed before, wherever that page has moved.
+  Future<void> _openPageGrid() async {
+    final before = ref.read(documentProvider(docID));
+    final zoom = _customTransformationController.value.getMaxScaleOnAxis();
+    final top = -_customTransformationController.value.getTranslation().y / zoom;     //document y at the top of the editor
+    final anchorID = before.currentPageID;
+    final anchorOffset = top - before.pageTop(before.currentPageIndex);
+
+    final tapped = await Navigator.of(context).push<int>(MaterialPageRoute(builder: (_) => PageGridScreen(docID: docID)));
+    if (!mounted) return;
+    final doc = ref.read(documentProvider(docID));
+    if (doc.pageList.isEmpty) return;
+    final anchorIndex = anchorID == null ? -1 : doc.pageList.indexOf(anchorID);
+    if (tapped != null) {
+      _goToPage(tapped.clamp(0, doc.pageList.length - 1), 0);
+    } else if (anchorIndex != -1) {
+      _goToPage(anchorIndex, anchorOffset);
+    } else {
+      _goToPage(doc.currentPageIndex.clamp(0, doc.pageList.length - 1), 0);
+    }
+  }
+
+  /// Shows page [index] (position in the page list) with [offset] (document units below its top)
+  /// at the top of the editor, keeping the zoom and the horizontal position.
+  void _goToPage(int index, double offset) {
+    final doc = ref.read(documentProvider(docID));
+    final matrix = _customTransformationController.value;
+    final zoom = matrix.getMaxScaleOnAxis();
+    unawaited(_documentNotifier.setCurrentPageIndex(index));
+    _customTransformationController.value = Matrix4.identity()
+      ..translateByDouble(matrix.getTranslation().x, -zoom * (doc.pageTop(index) + offset), 0, 1)
       ..scaleByDouble(zoom, zoom, zoom, 1);
   }
 

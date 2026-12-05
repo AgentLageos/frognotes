@@ -337,5 +337,11 @@
   "thumbnail_first_page": "Erste Seite",
   "thumbnail_last_page": "Letzte Seite",
   "loaded_pages": "Geladene Seiten",
-  "loaded_pages_hint": "Seiten, die um die aktuelle Seite herum im Speicher bleiben. Mehr Seiten: flüssigeres Scrollen, mehr Speicher."
+  "loaded_pages_hint": "Seiten, die um die aktuelle Seite herum im Speicher bleiben. Mehr Seiten: flüssigeres Scrollen, mehr Speicher.",
+  "pages": "Seiten",
+  "page_number": "Seite {number}",
+  "page_duplicate": "Duplizieren",
+  "page_insert_after": "Leere Seite danach einfügen",
+  "page_delete": "Löschen",
+  "page_grid_hint": "Tippen springt zur Seite. Halten und ziehen verschiebt sie."
 }
