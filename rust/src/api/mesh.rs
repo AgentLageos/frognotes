@@ -59,7 +59,7 @@ pub struct MeshPageData {
     pub markers: Vec<MeshChunk>,
 }
 
-fn input(s: MeshStroke) -> StrokeInput {
+pub(crate) fn input(s: MeshStroke) -> StrokeInput {
     StrokeInput {
         id: s.id,
         color: s.color,

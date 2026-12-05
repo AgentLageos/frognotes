@@ -26,28 +26,40 @@ Replaces `TODO.txt`, `NEEDS_FIX.txt` and `PLANNED_FEATURES.txt` (merged 2026-12-
 - **R11-01**: mesh renderer is the default, but the full check of all tools on the tablet and
   on Linux has not been done yet. Expect it to turn up more issues here.
 
+### Page grid
+- Tiles have a fixed portrait shape: landscape pages (slides) leave a large empty area in each
+  tile. The tile height should follow the document's page shape.
+- The grid opens at page 1 instead of scrolling to the current page.
+
 ### PDFs
 - **R3-08**: fonts not embedded in a PDF. pdfium only finds system fonts on desktop Linux.
+
+### PDF export
+- Text boxes are exported as pictures (12 px/mm): their text can't be selected or searched.
+- The pencil grain is exported as plain colour at its average opacity.
+- A page of an imported PDF keeps the PDF's page size in the export; if the note page was resized,
+  the ink is stretched onto it like the PDF in the editor.
 
 ---
 
 ## Todo
 
 ### Features (in the order from the feature benchmark)
-1. Page grid: thumbnails, reorder, duplicate, go to page. Later: move pages between documents,
-   bookmarks, outline.
-2. Export to PDF (and images), so notes can leave the app. Lossless variant: original PDF pages
-   with strokes drawn on top as vectors.
-3. Reopen the documents (tabs) that were open when the app was closed.
-4. Grid and dotted page backgrounds; later Cornell, planners and templates from any PDF.
-5. Setting for how many undo steps are kept.
-6. Text boxes: fonts, bold/italic, alignment, a handle to resize the box while typing.
-7. **R3-07**: text selection, links and search in imported PDFs.
-8. File manager: favourites or recent documents, search across documents.
-9. Writing aids: zoom window, tape tool, stickers, cut/paste between pages and documents.
-10. **R9-05**: motion prediction (about one frame ahead) with a setting to turn it off.
-11. Document covers, landscape / infinite pages, horizontal scrolling.
-12. Highlighter (pick and measure the transparency technique first).
+Page grid and PDF export are done (2026-12-06); their follow-ups:
+- Page grid: move pages between documents, bookmarks, outline.
+- PDF export: export from the file manager (without opening the note), export as images, text
+  boxes as real PDF text (embedded fonts).
+
+1. Reopen the documents (tabs) that were open when the app was closed.
+2. Grid and dotted page backgrounds; later Cornell, planners and templates from any PDF.
+3. Setting for how many undo steps are kept.
+4. Text boxes: fonts, bold/italic, alignment, a handle to resize the box while typing.
+5. **R3-07**: text selection, links and search in imported PDFs.
+6. File manager: favourites or recent documents, search across documents.
+7. Writing aids: zoom window, tape tool, stickers, cut/paste between pages and documents.
+8. **R9-05**: motion prediction (about one frame ahead) with a setting to turn it off.
+9. Document covers, landscape / infinite pages, horizontal scrolling.
+10. Highlighter (pick and measure the transparency technique first).
 
 ### Cleanup and project
 - **R11-03**: clean up the old Dart renderer as a maintained fallback.

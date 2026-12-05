@@ -1954,6 +1954,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap a page to go there. Hold and drag to move it.'**
   String get page_grid_hint;
+
+  /// No description provided for @export_pdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Export as PDF'**
+  String get export_pdf;
+
+  /// No description provided for @exporting_pdf.
+  ///
+  /// In en, this message translates to:
+  /// **'Exporting page {done} of {total}'**
+  String exporting_pdf(int done, int total);
+
+  /// No description provided for @pdf_exported_to.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF exported to: {path}'**
+  String pdf_exported_to(String path);
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

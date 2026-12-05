@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1141277118;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 500139625;
 
 // Section: executor
 
@@ -563,6 +563,177 @@ fn wire__crate__api__pdf__pdf_close_impl(
         },
     )
 }
+fn wire__crate__api__pdf__pdf_export_add_page_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "pdf_export_add_page",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_export = <i64>::sse_decode(&mut deserializer);
+            let api_index = <u32>::sse_decode(&mut deserializer);
+            let api_page = <crate::api::pdf::ExportPage>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::pdf::PdfError>((move || {
+                    let output_ok =
+                        crate::api::pdf::pdf_export_add_page(api_export, api_index, api_page)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__pdf__pdf_export_begin_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "pdf_export_begin",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::pdf::PdfError>((move || {
+                    let output_ok = crate::api::pdf::pdf_export_begin()?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__pdf__pdf_export_discard_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "pdf_export_discard",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_export = <i64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Ok::<_, ()>({
+                        crate::api::pdf::pdf_export_discard(api_export);
+                    })?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__pdf__pdf_export_plan_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "pdf_export_plan",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_export = <i64>::sse_decode(&mut deserializer);
+            let api_pages = <Vec<crate::api::pdf::ExportPlanPage>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::pdf::PdfError>((move || {
+                    let output_ok = crate::api::pdf::pdf_export_plan(api_export, api_pages)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
+fn wire__crate__api__pdf__pdf_export_save_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "pdf_export_save",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_export = <i64>::sse_decode(&mut deserializer);
+            let api_path = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, crate::api::pdf::PdfError>((move || {
+                    let output_ok = crate::api::pdf::pdf_export_save(api_export, api_path)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__pdf__pdf_init_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -838,6 +1009,72 @@ impl SseDecode for bool {
     }
 }
 
+impl SseDecode for crate::api::pdf::ExportImage {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_jpeg = <bool>::sse_decode(deserializer);
+        let mut var_data = <Vec<u8>>::sse_decode(deserializer);
+        let mut var_pixelWidth = <u32>::sse_decode(deserializer);
+        let mut var_pixelHeight = <u32>::sse_decode(deserializer);
+        let mut var_x = <f32>::sse_decode(deserializer);
+        let mut var_y = <f32>::sse_decode(deserializer);
+        let mut var_width = <f32>::sse_decode(deserializer);
+        let mut var_height = <f32>::sse_decode(deserializer);
+        let mut var_rotation = <f32>::sse_decode(deserializer);
+        return crate::api::pdf::ExportImage {
+            jpeg: var_jpeg,
+            data: var_data,
+            pixel_width: var_pixelWidth,
+            pixel_height: var_pixelHeight,
+            x: var_x,
+            y: var_y,
+            width: var_width,
+            height: var_height,
+            rotation: var_rotation,
+        };
+    }
+}
+
+impl SseDecode for crate::api::pdf::ExportPage {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_width = <f32>::sse_decode(deserializer);
+        let mut var_height = <f32>::sse_decode(deserializer);
+        let mut var_color = <u32>::sse_decode(deserializer);
+        let mut var_fromPdf = <bool>::sse_decode(deserializer);
+        let mut var_background = <Vec<crate::api::mesh::MeshStroke>>::sse_decode(deserializer);
+        let mut var_images = <Vec<crate::api::pdf::ExportImage>>::sse_decode(deserializer);
+        let mut var_texts = <Vec<crate::api::pdf::ExportImage>>::sse_decode(deserializer);
+        let mut var_strokes = <Vec<crate::api::mesh::MeshStroke>>::sse_decode(deserializer);
+        return crate::api::pdf::ExportPage {
+            width: var_width,
+            height: var_height,
+            color: var_color,
+            from_pdf: var_fromPdf,
+            background: var_background,
+            images: var_images,
+            texts: var_texts,
+            strokes: var_strokes,
+        };
+    }
+}
+
+impl SseDecode for crate::api::pdf::ExportPlanPage {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_pdfHandle = <Option<i64>>::sse_decode(deserializer);
+        let mut var_pdfPage = <u32>::sse_decode(deserializer);
+        let mut var_width = <f32>::sse_decode(deserializer);
+        let mut var_height = <f32>::sse_decode(deserializer);
+        return crate::api::pdf::ExportPlanPage {
+            pdf_handle: var_pdfHandle,
+            pdf_page: var_pdfPage,
+            width: var_width,
+            height: var_height,
+        };
+    }
+}
+
 impl SseDecode for f32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -856,6 +1093,30 @@ impl SseDecode for i64 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_i64::<NativeEndian>().unwrap()
+    }
+}
+
+impl SseDecode for Vec<crate::api::pdf::ExportImage> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::pdf::ExportImage>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::pdf::ExportPlanPage> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::pdf::ExportPlanPage>::sse_decode(deserializer));
+        }
+        return ans_;
     }
 }
 
@@ -1020,6 +1281,17 @@ impl SseDecode for Option<String> {
     }
 }
 
+impl SseDecode for Option<i64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<i64>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::mesh::MeshPageData> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1101,12 +1373,17 @@ fn pde_ffi_dispatcher_primary_impl(
         5 => wire__crate__api__mesh__mesh_fetch_page_impl(port, ptr, rust_vec_len, data_len),
         8 => wire__crate__api__mesh__mesh_prepare_level_impl(port, ptr, rust_vec_len, data_len),
         15 => wire__crate__api__pdf__pdf_close_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__pdf__pdf_init_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__pdf__pdf_is_encrypted_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__pdf__pdf_open_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__pdf__pdf_render_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__pdf__pdf_render_jpeg_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__pdf__pdf_save_decrypted_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__pdf__pdf_export_add_page_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__pdf__pdf_export_begin_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__pdf__pdf_export_discard_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__pdf__pdf_export_plan_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__pdf__pdf_export_save_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__pdf__pdf_init_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__pdf__pdf_is_encrypted_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__pdf__pdf_open_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__pdf__pdf_render_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__pdf__pdf_render_jpeg_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__pdf__pdf_save_decrypted_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1130,13 +1407,85 @@ fn pde_ffi_dispatcher_sync_impl(
         12 => wire__crate__api__mesh__mesh_set_coarse_overview_impl(ptr, rust_vec_len, data_len),
         13 => wire__crate__api__mesh__mesh_set_hidden_impl(ptr, rust_vec_len, data_len),
         14 => wire__crate__api__mesh__mesh_stroke_impl(ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__info__renderer_version_impl(ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__info__renderer_version_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
 
 // Section: rust2dart
 
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::pdf::ExportImage {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.jpeg.into_into_dart().into_dart(),
+            self.data.into_into_dart().into_dart(),
+            self.pixel_width.into_into_dart().into_dart(),
+            self.pixel_height.into_into_dart().into_dart(),
+            self.x.into_into_dart().into_dart(),
+            self.y.into_into_dart().into_dart(),
+            self.width.into_into_dart().into_dart(),
+            self.height.into_into_dart().into_dart(),
+            self.rotation.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::pdf::ExportImage {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::pdf::ExportImage>
+    for crate::api::pdf::ExportImage
+{
+    fn into_into_dart(self) -> crate::api::pdf::ExportImage {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::pdf::ExportPage {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.width.into_into_dart().into_dart(),
+            self.height.into_into_dart().into_dart(),
+            self.color.into_into_dart().into_dart(),
+            self.from_pdf.into_into_dart().into_dart(),
+            self.background.into_into_dart().into_dart(),
+            self.images.into_into_dart().into_dart(),
+            self.texts.into_into_dart().into_dart(),
+            self.strokes.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::pdf::ExportPage {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::pdf::ExportPage>
+    for crate::api::pdf::ExportPage
+{
+    fn into_into_dart(self) -> crate::api::pdf::ExportPage {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::pdf::ExportPlanPage {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.pdf_handle.into_into_dart().into_dart(),
+            self.pdf_page.into_into_dart().into_dart(),
+            self.width.into_into_dart().into_dart(),
+            self.height.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::pdf::ExportPlanPage
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::pdf::ExportPlanPage>
+    for crate::api::pdf::ExportPlanPage
+{
+    fn into_into_dart(self) -> crate::api::pdf::ExportPlanPage {
+        self
+    }
+}
 // Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::mesh::MeshChunk {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
@@ -1256,6 +1605,45 @@ impl SseEncode for bool {
     }
 }
 
+impl SseEncode for crate::api::pdf::ExportImage {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.jpeg, serializer);
+        <Vec<u8>>::sse_encode(self.data, serializer);
+        <u32>::sse_encode(self.pixel_width, serializer);
+        <u32>::sse_encode(self.pixel_height, serializer);
+        <f32>::sse_encode(self.x, serializer);
+        <f32>::sse_encode(self.y, serializer);
+        <f32>::sse_encode(self.width, serializer);
+        <f32>::sse_encode(self.height, serializer);
+        <f32>::sse_encode(self.rotation, serializer);
+    }
+}
+
+impl SseEncode for crate::api::pdf::ExportPage {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f32>::sse_encode(self.width, serializer);
+        <f32>::sse_encode(self.height, serializer);
+        <u32>::sse_encode(self.color, serializer);
+        <bool>::sse_encode(self.from_pdf, serializer);
+        <Vec<crate::api::mesh::MeshStroke>>::sse_encode(self.background, serializer);
+        <Vec<crate::api::pdf::ExportImage>>::sse_encode(self.images, serializer);
+        <Vec<crate::api::pdf::ExportImage>>::sse_encode(self.texts, serializer);
+        <Vec<crate::api::mesh::MeshStroke>>::sse_encode(self.strokes, serializer);
+    }
+}
+
+impl SseEncode for crate::api::pdf::ExportPlanPage {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Option<i64>>::sse_encode(self.pdf_handle, serializer);
+        <u32>::sse_encode(self.pdf_page, serializer);
+        <f32>::sse_encode(self.width, serializer);
+        <f32>::sse_encode(self.height, serializer);
+    }
+}
+
 impl SseEncode for f32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1274,6 +1662,26 @@ impl SseEncode for i64 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_i64::<NativeEndian>(self).unwrap();
+    }
+}
+
+impl SseEncode for Vec<crate::api::pdf::ExportImage> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::pdf::ExportImage>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::pdf::ExportPlanPage> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::pdf::ExportPlanPage>::sse_encode(item, serializer);
+        }
     }
 }
 
@@ -1392,6 +1800,16 @@ impl SseEncode for Option<String> {
         <bool>::sse_encode(self.is_some(), serializer);
         if let Some(value) = self {
             <String>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<i64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <i64>::sse_encode(value, serializer);
         }
     }
 }

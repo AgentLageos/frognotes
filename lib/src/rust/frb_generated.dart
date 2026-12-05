@@ -68,7 +68,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -1141277118;
+  int get rustContentHash => 500139625;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -145,6 +145,26 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<void> crateApiPdfPdfClose({required PlatformInt64 handle});
+
+  Future<void> crateApiPdfPdfExportAddPage({
+    required PlatformInt64 export_,
+    required int index,
+    required ExportPage page,
+  });
+
+  Future<PlatformInt64> crateApiPdfPdfExportBegin();
+
+  Future<void> crateApiPdfPdfExportDiscard({required PlatformInt64 export_});
+
+  Future<void> crateApiPdfPdfExportPlan({
+    required PlatformInt64 export_,
+    required List<ExportPlanPage> pages,
+  });
+
+  Future<void> crateApiPdfPdfExportSave({
+    required PlatformInt64 export_,
+    required String path,
+  });
 
   Future<void> crateApiPdfPdfInit({required String libraryPath});
 
@@ -639,6 +659,169 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "pdf_close", argNames: ["handle"]);
 
   @override
+  Future<void> crateApiPdfPdfExportAddPage({
+    required PlatformInt64 export_,
+    required int index,
+    required ExportPage page,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(export_, serializer);
+          sse_encode_u_32(index, serializer);
+          sse_encode_box_autoadd_export_page(page, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 16,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_pdf_error,
+        ),
+        constMeta: kCrateApiPdfPdfExportAddPageConstMeta,
+        argValues: [export_, index, page],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPdfPdfExportAddPageConstMeta =>
+      const TaskConstMeta(
+        debugName: "pdf_export_add_page",
+        argNames: ["export_", "index", "page"],
+      );
+
+  @override
+  Future<PlatformInt64> crateApiPdfPdfExportBegin() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 17,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_i_64,
+          decodeErrorData: sse_decode_pdf_error,
+        ),
+        constMeta: kCrateApiPdfPdfExportBeginConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPdfPdfExportBeginConstMeta =>
+      const TaskConstMeta(debugName: "pdf_export_begin", argNames: []);
+
+  @override
+  Future<void> crateApiPdfPdfExportDiscard({required PlatformInt64 export_}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(export_, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 18,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiPdfPdfExportDiscardConstMeta,
+        argValues: [export_],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPdfPdfExportDiscardConstMeta =>
+      const TaskConstMeta(
+        debugName: "pdf_export_discard",
+        argNames: ["export_"],
+      );
+
+  @override
+  Future<void> crateApiPdfPdfExportPlan({
+    required PlatformInt64 export_,
+    required List<ExportPlanPage> pages,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(export_, serializer);
+          sse_encode_list_export_plan_page(pages, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 19,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_pdf_error,
+        ),
+        constMeta: kCrateApiPdfPdfExportPlanConstMeta,
+        argValues: [export_, pages],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPdfPdfExportPlanConstMeta => const TaskConstMeta(
+    debugName: "pdf_export_plan",
+    argNames: ["export_", "pages"],
+  );
+
+  @override
+  Future<void> crateApiPdfPdfExportSave({
+    required PlatformInt64 export_,
+    required String path,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_i_64(export_, serializer);
+          sse_encode_String(path, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 20,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_unit,
+          decodeErrorData: sse_decode_pdf_error,
+        ),
+        constMeta: kCrateApiPdfPdfExportSaveConstMeta,
+        argValues: [export_, path],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPdfPdfExportSaveConstMeta => const TaskConstMeta(
+    debugName: "pdf_export_save",
+    argNames: ["export_", "path"],
+  );
+
+  @override
   Future<void> crateApiPdfPdfInit({required String libraryPath}) {
     return handler.executeNormal(
       NormalTask(
@@ -648,7 +831,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 21,
             port: port_,
           );
         },
@@ -676,7 +859,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 22,
             port: port_,
           );
         },
@@ -712,7 +895,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 23,
             port: port_,
           );
         },
@@ -758,7 +941,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 24,
             port: port_,
           );
         },
@@ -807,7 +990,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 25,
             port: port_,
           );
         },
@@ -839,7 +1022,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 21,
+            funcId: 26,
             port: port_,
           );
         },
@@ -866,7 +1049,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 22)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 27)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -895,6 +1078,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ExportPage dco_decode_box_autoadd_export_page(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_export_page(raw);
+  }
+
+  @protected
+  PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_i_64(raw);
+  }
+
+  @protected
   MeshPageData dco_decode_box_autoadd_mesh_page_data(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_mesh_page_data(raw);
@@ -904,6 +1099,57 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   MeshStroke dco_decode_box_autoadd_mesh_stroke(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_mesh_stroke(raw);
+  }
+
+  @protected
+  ExportImage dco_decode_export_image(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 9)
+      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    return ExportImage(
+      jpeg: dco_decode_bool(arr[0]),
+      data: dco_decode_list_prim_u_8_strict(arr[1]),
+      pixelWidth: dco_decode_u_32(arr[2]),
+      pixelHeight: dco_decode_u_32(arr[3]),
+      x: dco_decode_f_32(arr[4]),
+      y: dco_decode_f_32(arr[5]),
+      width: dco_decode_f_32(arr[6]),
+      height: dco_decode_f_32(arr[7]),
+      rotation: dco_decode_f_32(arr[8]),
+    );
+  }
+
+  @protected
+  ExportPage dco_decode_export_page(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return ExportPage(
+      width: dco_decode_f_32(arr[0]),
+      height: dco_decode_f_32(arr[1]),
+      color: dco_decode_u_32(arr[2]),
+      fromPdf: dco_decode_bool(arr[3]),
+      background: dco_decode_list_mesh_stroke(arr[4]),
+      images: dco_decode_list_export_image(arr[5]),
+      texts: dco_decode_list_export_image(arr[6]),
+      strokes: dco_decode_list_mesh_stroke(arr[7]),
+    );
+  }
+
+  @protected
+  ExportPlanPage dco_decode_export_plan_page(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return ExportPlanPage(
+      pdfHandle: dco_decode_opt_box_autoadd_i_64(arr[0]),
+      pdfPage: dco_decode_u_32(arr[1]),
+      width: dco_decode_f_32(arr[2]),
+      height: dco_decode_f_32(arr[3]),
+    );
   }
 
   @protected
@@ -922,6 +1168,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PlatformInt64 dco_decode_i_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dcoDecodeI64(raw);
+  }
+
+  @protected
+  List<ExportImage> dco_decode_list_export_image(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_export_image).toList();
+  }
+
+  @protected
+  List<ExportPlanPage> dco_decode_list_export_plan_page(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_export_plan_page).toList();
   }
 
   @protected
@@ -1030,6 +1288,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_i_64(raw);
+  }
+
+  @protected
   MeshPageData? dco_decode_opt_box_autoadd_mesh_page_data(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_mesh_page_data(raw);
@@ -1103,6 +1367,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ExportPage sse_decode_box_autoadd_export_page(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_export_page(deserializer));
+  }
+
+  @protected
+  PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_i_64(deserializer));
+  }
+
+  @protected
   MeshPageData sse_decode_box_autoadd_mesh_page_data(
     SseDeserializer deserializer,
   ) {
@@ -1114,6 +1390,69 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   MeshStroke sse_decode_box_autoadd_mesh_stroke(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_mesh_stroke(deserializer));
+  }
+
+  @protected
+  ExportImage sse_decode_export_image(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_jpeg = sse_decode_bool(deserializer);
+    var var_data = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_pixelWidth = sse_decode_u_32(deserializer);
+    var var_pixelHeight = sse_decode_u_32(deserializer);
+    var var_x = sse_decode_f_32(deserializer);
+    var var_y = sse_decode_f_32(deserializer);
+    var var_width = sse_decode_f_32(deserializer);
+    var var_height = sse_decode_f_32(deserializer);
+    var var_rotation = sse_decode_f_32(deserializer);
+    return ExportImage(
+      jpeg: var_jpeg,
+      data: var_data,
+      pixelWidth: var_pixelWidth,
+      pixelHeight: var_pixelHeight,
+      x: var_x,
+      y: var_y,
+      width: var_width,
+      height: var_height,
+      rotation: var_rotation,
+    );
+  }
+
+  @protected
+  ExportPage sse_decode_export_page(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_width = sse_decode_f_32(deserializer);
+    var var_height = sse_decode_f_32(deserializer);
+    var var_color = sse_decode_u_32(deserializer);
+    var var_fromPdf = sse_decode_bool(deserializer);
+    var var_background = sse_decode_list_mesh_stroke(deserializer);
+    var var_images = sse_decode_list_export_image(deserializer);
+    var var_texts = sse_decode_list_export_image(deserializer);
+    var var_strokes = sse_decode_list_mesh_stroke(deserializer);
+    return ExportPage(
+      width: var_width,
+      height: var_height,
+      color: var_color,
+      fromPdf: var_fromPdf,
+      background: var_background,
+      images: var_images,
+      texts: var_texts,
+      strokes: var_strokes,
+    );
+  }
+
+  @protected
+  ExportPlanPage sse_decode_export_plan_page(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_pdfHandle = sse_decode_opt_box_autoadd_i_64(deserializer);
+    var var_pdfPage = sse_decode_u_32(deserializer);
+    var var_width = sse_decode_f_32(deserializer);
+    var var_height = sse_decode_f_32(deserializer);
+    return ExportPlanPage(
+      pdfHandle: var_pdfHandle,
+      pdfPage: var_pdfPage,
+      width: var_width,
+      height: var_height,
+    );
   }
 
   @protected
@@ -1132,6 +1471,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getPlatformInt64();
+  }
+
+  @protected
+  List<ExportImage> sse_decode_list_export_image(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ExportImage>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_export_image(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<ExportPlanPage> sse_decode_list_export_plan_page(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ExportPlanPage>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_export_plan_page(deserializer));
+    }
+    return ans_;
   }
 
   @protected
@@ -1275,6 +1640,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_i_64(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   MeshPageData? sse_decode_opt_box_autoadd_mesh_page_data(
     SseDeserializer deserializer,
   ) {
@@ -1345,6 +1721,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_export_page(
+    ExportPage self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_export_page(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_i_64(
+    PlatformInt64 self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_mesh_page_data(
     MeshPageData self,
     SseSerializer serializer,
@@ -1363,6 +1757,45 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_export_image(ExportImage self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_bool(self.jpeg, serializer);
+    sse_encode_list_prim_u_8_strict(self.data, serializer);
+    sse_encode_u_32(self.pixelWidth, serializer);
+    sse_encode_u_32(self.pixelHeight, serializer);
+    sse_encode_f_32(self.x, serializer);
+    sse_encode_f_32(self.y, serializer);
+    sse_encode_f_32(self.width, serializer);
+    sse_encode_f_32(self.height, serializer);
+    sse_encode_f_32(self.rotation, serializer);
+  }
+
+  @protected
+  void sse_encode_export_page(ExportPage self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_32(self.width, serializer);
+    sse_encode_f_32(self.height, serializer);
+    sse_encode_u_32(self.color, serializer);
+    sse_encode_bool(self.fromPdf, serializer);
+    sse_encode_list_mesh_stroke(self.background, serializer);
+    sse_encode_list_export_image(self.images, serializer);
+    sse_encode_list_export_image(self.texts, serializer);
+    sse_encode_list_mesh_stroke(self.strokes, serializer);
+  }
+
+  @protected
+  void sse_encode_export_plan_page(
+    ExportPlanPage self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_box_autoadd_i_64(self.pdfHandle, serializer);
+    sse_encode_u_32(self.pdfPage, serializer);
+    sse_encode_f_32(self.width, serializer);
+    sse_encode_f_32(self.height, serializer);
+  }
+
+  @protected
   void sse_encode_f_32(double self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putFloat32(self);
@@ -1378,6 +1811,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putPlatformInt64(self);
+  }
+
+  @protected
+  void sse_encode_list_export_image(
+    List<ExportImage> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_export_image(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_export_plan_page(
+    List<ExportPlanPage> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_export_plan_page(item, serializer);
+    }
   }
 
   @protected
@@ -1509,6 +1966,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_String(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_i_64(
+    PlatformInt64? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_i_64(self, serializer);
     }
   }
 

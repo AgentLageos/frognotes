@@ -10,6 +10,7 @@ import 'dart:ui' as ui;
 
 import 'package:frognotes/features/editor/components/top_bar/drop_down_menu_button.dart';
 import 'package:frognotes/features/editor/components/top_bar/page_setup_menu.dart';
+import 'package:frognotes/features/editor/export/export_pdf_dialog.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frognotes/core/providers/global_providers.dart';
@@ -132,6 +133,7 @@ class EditorTopBar extends ConsumerWidget implements PreferredSizeWidget {
                     onItemSelected: (value) async {
                       if (value=='pageSetup') {_openPopupMenu(context, (selected) {});}
                       else if (value=='importImage'){await importImage(context, ref);}
+                      else if (value=='exportPdf'){await exportDocumentAsPdf(context, ref, docID);}
 
                     },
                   )

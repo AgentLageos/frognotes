@@ -370,5 +370,10 @@
   "page_duplicate": "Duplicate",
   "page_insert_after": "Insert blank page after",
   "page_delete": "Delete",
-  "page_grid_hint": "Tap a page to go there. Hold and drag to move it."
+  "page_grid_hint": "Tap a page to go there. Hold and drag to move it.",
+  "export_pdf": "Export as PDF",
+  "exporting_pdf": "Exporting page {done} of {total}",
+  "@exporting_pdf": {"placeholders": {"done": {"type": "int"}, "total": {"type": "int"}}},
+  "pdf_exported_to": "PDF exported to: {path}",
+  "@pdf_exported_to": {"placeholders": {"path": {"type": "String"}}}
 }

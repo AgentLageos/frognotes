@@ -343,5 +343,8 @@
   "page_duplicate": "Duplizieren",
   "page_insert_after": "Leere Seite danach einfügen",
   "page_delete": "Löschen",
-  "page_grid_hint": "Tippen springt zur Seite. Halten und ziehen verschiebt sie."
+  "page_grid_hint": "Tippen springt zur Seite. Halten und ziehen verschiebt sie.",
+  "export_pdf": "Als PDF exportieren",
+  "exporting_pdf": "Exportiere Seite {done} von {total}",
+  "pdf_exported_to": "PDF exportiert nach: {path}"
 }
