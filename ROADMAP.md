@@ -1,6 +1,7 @@
 # FrogNotes Roadmap
 
-This file is the single source of truth for planned changes. It is written for both humans and
+This file is the single source of truth for planned changes (a short list of everything open is
+in `TODO.md`). It is written for both humans and
 AI assistants working on the repo in later sessions: read it before starting work, update item
 status when work is done, and record new decisions in the "Decisions" section.
 
