@@ -45,21 +45,20 @@ Replaces `TODO.txt`, `NEEDS_FIX.txt` and `PLANNED_FEATURES.txt` (merged 2026-12-
 ## Todo
 
 ### Features (in the order from the feature benchmark)
-Page grid and PDF export are done (2026-12-06); their follow-ups:
+Page grid, PDF export and reopening the tabs of the last run are done (2026-12-06); follow-ups:
 - Page grid: move pages between documents, bookmarks, outline.
 - PDF export: export from the file manager (without opening the note), export as images, text
   boxes as real PDF text (embedded fonts).
 
-1. Reopen the documents (tabs) that were open when the app was closed.
-2. Grid and dotted page backgrounds; later Cornell, planners and templates from any PDF.
-3. Setting for how many undo steps are kept.
-4. Text boxes: fonts, bold/italic, alignment, a handle to resize the box while typing.
-5. **R3-07**: text selection, links and search in imported PDFs.
-6. File manager: favourites or recent documents, search across documents.
-7. Writing aids: zoom window, tape tool, stickers, cut/paste between pages and documents.
-8. **R9-05**: motion prediction (about one frame ahead) with a setting to turn it off.
-9. Document covers, landscape / infinite pages, horizontal scrolling.
-10. Highlighter (pick and measure the transparency technique first).
+1. Grid and dotted page backgrounds; later Cornell, planners and templates from any PDF.
+2. Setting for how many undo steps are kept.
+3. Text boxes: fonts, bold/italic, alignment, a handle to resize the box while typing.
+4. **R3-07**: text selection, links and search in imported PDFs.
+5. File manager: favourites or recent documents, search across documents.
+6. Writing aids: zoom window, tape tool, stickers, cut/paste between pages and documents.
+7. **R9-05**: motion prediction (about one frame ahead) with a setting to turn it off.
+8. Document covers, landscape / infinite pages, horizontal scrolling.
+9. Highlighter (pick and measure the transparency technique first).
 
 ### Cleanup and project
 - **R11-03**: clean up the old Dart renderer as a maintained fallback.

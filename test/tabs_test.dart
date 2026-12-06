@@ -259,6 +259,91 @@ void main() {
     });
   });
 
+  group('reopening the tabs of the last run', () {
+    /// A second container started with the tabs stored by the first one, like the next app start.
+    Future<ProviderContainer> restart() async {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = await SavedTabs.load(prefs);
+      final next = ProviderContainer(overrides: [
+        platformProvider.overrideWith(() => PlatformSettingsNotifier(home.path, notes)),
+        editorSetupProvider.overrideWith(_TestEditorSetup.new),
+        settingsProvider.overrideWith(_TestSettings.new),
+        savedTabsProvider.overrideWithValue(saved),
+      ]);
+      next.read(meshRendererEnabledProvider.notifier).set(false);
+      return next;
+    }
+
+    Future<void> dispose(ProviderContainer c) async {
+      for (final docID in [...c.read(openDocumentsProvider)]) {
+        await c.read(openDocumentsProvider.notifier).close(docID);
+      }
+      c.dispose();
+    }
+
+    testWidgets('tabs, their order, folders and documents come back; only the shown one is opened', (tester) async {
+      await tester.runAsync(() async {
+        final pathA = await createNote('a', pages: 6);
+        final pathB = await createNote('b');
+        final first = tabs().activeID;
+        notifier().setFolder(first, p.join(notes, 'sub'));
+        notifier().addFileManagerTab();
+        await notifier().openDocument(tabs().activeID, pathA);
+        await container.read(documentProvider(tabs().active.docID!).notifier).setCurrentPageIndex(3);
+        notifier().addFileManagerTab();
+        await notifier().openDocument(tabs().activeID, pathB);
+        final b = tabs().activeID;
+        notifier().moveTab(b, 0);
+        notifier().activate(tabs().tabs[2].id);                     //a
+        await notifier().closeTab(first);
+        // The app is left: documents are saved when closed (Android: when left in the background).
+        for (final docID in [...container.read(openDocumentsProvider)]) {
+          await container.read(openDocumentsProvider.notifier).close(docID);
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 50));     //the prefs are written
+
+        final next = await restart();
+        addTearDown(() => dispose(next));
+        final restored = next.read(tabsProvider);
+        expect(restored.tabs.map((t) => t.title), ['b', 'a']);
+        expect(restored.tabs.map((t) => t.docPath), [pathB, pathA]);
+        expect(restored.active.title, 'a');
+        for (var i = 0; i < 200 && !next.read(tabsProvider).active.isLoaded; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+        final active = next.read(tabsProvider).active;
+        expect(active.isLoaded, isTrue, reason: 'the shown tab is opened');
+        expect(next.read(documentProvider(active.docID!)).currentPageIndex, 3);
+        expect(next.read(tabsProvider).tabs.first.isLoaded, isFalse, reason: 'other tabs open when shown');
+        expect(next.read(openDocumentsProvider), hasLength(1));
+      });
+    });
+
+    testWidgets('a folder that is gone becomes the nearest one above it', (tester) async {
+      await tester.runAsync(() async {
+        final gone = p.join(notes, 'sub', 'deep');
+        await Directory(gone).create();
+        notifier().setFolder(tabs().activeID, gone);
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        await Directory(gone).delete();
+
+        final next = await restart();
+        addTearDown(() => dispose(next));
+        expect(next.read(tabsProvider).tabs.single.folder, p.join(notes, 'sub'));
+        expect(next.read(tabsProvider).active.isDocument, isFalse);
+      });
+    });
+
+    test('broken or empty stored tabs are ignored', () {
+      expect(SavedTabs.fromJson(null), isNull);
+      expect(SavedTabs.fromJson('nonsense'), isNull);
+      expect(SavedTabs.fromJson('{"active":0,"tabs":[]}'), isNull);
+      final saved = SavedTabs.fromJson('{"active":7,"tabs":[{"folder":"/x"},{"folder":"/y","doc":"/y/n.bnf"}]}')!;
+      expect(saved.active, 1);
+      expect(saved.tabs.last.docPath, '/y/n.bnf');
+    });
+  });
+
   group('loaded document tabs (setting: 2 in these tests)', () {
     /// Opens [path] in a new tab and returns the tab's ID.
     Future<int> openInNewTab(String path) async {
