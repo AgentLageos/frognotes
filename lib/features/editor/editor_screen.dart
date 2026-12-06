@@ -8,6 +8,9 @@ import 'package:frognotes/features/editor/components/top_bar/editor_top_bar.dart
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:frognotes/features/editor/models/tools/tool.dart';
+import 'package:frognotes/features/editor/models/tools/diagram_tool.dart';
+import 'package:frognotes/features/editor/models/page/figure_model.dart';
+import 'components/diagram_menu.dart';
 import 'components/document_widget.dart';
 import 'components/page_grid/page_grid_screen.dart';
 
@@ -171,6 +174,11 @@ class _EditorState extends ConsumerState<Editor> with WidgetsBindingObserver {
                   ),
                 ),
               ),
+              if (selectedTool is DiagramTool)
+                Positioned(left: 8, top: 8, child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: max(0, constraints.maxHeight - 16)),
+                  child: DiagramMenu(onInsertPage: _insertDiagramPage),
+                )),
               if (ref.watch(settingsProvider.select((s) => s.debugMode)))
                 Positioned(right: 16, bottom: 16, child: Text("currentPageIndex: $currentPage", style: TextStyle(fontSize: 24, color: Colors.blueGrey),),),
 
@@ -216,6 +224,23 @@ class _EditorState extends ConsumerState<Editor> with WidgetsBindingObserver {
     _customTransformationController.value = Matrix4.identity()
       ..translateByDouble(screenWidth / 2 - zoom * (view.x + screenWidth / 2), middle - zoom * view.y, 0, 1)
       ..scaleByDouble(zoom, zoom, zoom, 1);
+  }
+
+  /// Inserts a page with the diagram of [template] after the current page and shows it. The
+  /// diagram fills the page (with a 5 mm margin), square if its kind keeps an aspect, and is fixed.
+  Future<void> _insertDiagramPage(DiagramTemplate template, DiagramTool tool) async {
+    final current = ref.read(documentProvider(docID)).currentPageID;
+    if (current == null) return;
+    final params = tool.paramsFor(template);
+    final aspect = template.figureKind.aspect;
+    final index = await _documentNotifier.insertFigurePage(current, (area) {
+      var r = area;
+      if (aspect != null) {
+        r = Rect.fromCenter(center: area.center, width: min(area.width, area.height * aspect), height: min(area.height, area.width / aspect));
+      }
+      return FigureModel(kind: template.kind, position: r.topLeft, width: r.width, height: r.height, params: params, fixed: true);
+    }, margin: 5);
+    if (index >= 0 && mounted) _goToPage(index, 0);
   }
 
   /// Opens the page grid. Afterwards the editor shows the page tapped there (its top, at the same

@@ -2,6 +2,7 @@ import 'package:frognotes/features/editor/models/page/page_model.dart';
 import 'package:frognotes/features/editor/models/tools/eraser_tool.dart';
 import 'package:frognotes/features/editor/models/tools/laser_tool.dart';
 import 'package:frognotes/features/editor/models/tools/text_tool.dart';
+import 'package:frognotes/features/editor/models/tools/diagram_tool.dart';
 import 'package:frognotes/features/editor/models/tools/pen_tool.dart';
 import 'package:frognotes/features/editor/models/tools/selection_tool.dart';
 import 'package:flutter/material.dart';
@@ -52,7 +53,7 @@ class EditorSetup {
     PageModel? defaultPage,
     List<PagePreset>? pagePresets,
   }) : selectorPools = selectorPools ?? [0,1,2,3],
-        tools = tools ?? [PenTool(), EraserTool(), SelectionTool(), ShapeTool(), TextTool(), LaserTool()],
+        tools = tools ?? [PenTool(), EraserTool(), SelectionTool(), ShapeTool(), TextTool(), DiagramTool(), LaserTool()],
         widths = widths ?? [0.4, 1.2, 4.0],
         colors = colors ?? [Colors.black, Colors.blue, Colors.red, Colors.green, Colors.yellow],
         selectionColor = selectionColor ?? Colors.blue,

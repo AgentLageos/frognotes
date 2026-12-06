@@ -17,6 +17,7 @@ enum ToolType {
   lineTool,
   laserTool,
   textTool,
+  diagramTool,
   ;
 
   IconData get icon {
@@ -35,6 +36,8 @@ enum ToolType {
         return Icons.light_mode_outlined;
       case ToolType.textTool:
         return Icons.text_fields;
+      case ToolType.diagramTool:
+        return Icons.stacked_line_chart;
     }
   }
 }
