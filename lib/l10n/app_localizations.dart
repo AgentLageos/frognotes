@@ -323,6 +323,12 @@ abstract class AppLocalizations {
   /// **'High Contrast'**
   String get theme_high_contrast;
 
+  /// No description provided for @theme_think.
+  ///
+  /// In en, this message translates to:
+  /// **'Think!'**
+  String get theme_think;
+
   /// No description provided for @excellence.
   ///
   /// In en, this message translates to:

@@ -123,6 +123,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get theme_high_contrast => 'High Contrast';
 
   @override
+  String get theme_think => 'Think!';
+
+  @override
   String get excellence => 'Excellence';
 
   @override
