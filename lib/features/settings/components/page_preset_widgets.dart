@@ -48,6 +48,20 @@ class _PagePainter extends CustomPainter {
         ..strokeWidth = trueScale ? math.max(preset.lineWidth * scale, 0.6) : 0.8;
       canvas.save();
       canvas.clipRect(page);
+      if (preset.lines == PageLines.dotted) {
+        final radius = trueScale ? math.max(preset.lineWidth * scale, 0.8) / 2 : 0.6;
+        for (var y = page.top + step; y < page.bottom; y += step) {
+          for (var x = page.left + step; x < page.right; x += step) {
+            canvas.drawCircle(Offset(x, y), radius, paint);
+          }
+        }
+        canvas.restore();
+        canvas.drawRect(page, Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = outline);
+        return;
+      }
       for (var y = page.top + step; y < page.bottom; y += step) {
         canvas.drawLine(Offset(page.left, y), Offset(page.right, y), paint);
       }

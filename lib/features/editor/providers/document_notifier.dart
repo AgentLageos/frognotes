@@ -13,6 +13,7 @@ import '../models/commands/modify_elements_command.dart';
 import '../models/commands/modify_pages_command.dart';
 import '../models/commands/move_page_command.dart';
 import '../models/commands/undo_history.dart';
+import '../../settings/models/settings.dart' show Settings;
 import '../models/page/document_model.dart';
 import '../models/page/document_view.dart';
 import '../models/page/image_model.dart';
@@ -593,7 +594,7 @@ class DocumentNotifier extends Notifier<DocumentModel> {
   // ============================================================
 
   void _addCommands(List<Command> commands) {
-    final history = pushCommands((commands: state.commands, index: state.commandIndex), commands, state.maxAmountCommands);
+    final history = pushCommands((commands: state.commands, index: state.commandIndex), commands, ref.read(undoStepsProvider));
     state = state.copyWith(commands: history.commands, commandIndex: history.index);
   }
 
@@ -689,6 +690,18 @@ final documentProvider = NotifierProvider.autoDispose.family<DocumentNotifier, D
 /// pages). Set by the settings notifier from the developer setting "Loaded pages"; a separate
 /// provider, so documents don't depend on the settings file (tests set it directly).
 final lazyLoadRangeProvider = NotifierProvider<LazyLoadRangeNotifier, int>(LazyLoadRangeNotifier.new);
+
+/// Undo steps kept per open document (setting "Undo steps"). Set by the settings notifier; a
+/// separate provider for the same reason as [lazyLoadRangeProvider]. A lower value trims a
+/// document's history at its next change.
+final undoStepsProvider = NotifierProvider<UndoStepsNotifier, int>(UndoStepsNotifier.new);
+
+class UndoStepsNotifier extends Notifier<int> {
+  @override
+  int build() => Settings.defaultUndoSteps;
+
+  void set(int value) => state = value;
+}
 
 class LazyLoadRangeNotifier extends Notifier<int> {
   static const int defaultRange = 1;

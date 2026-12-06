@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/global_providers.dart';
-import '../../editor/providers/document_notifier.dart' show lazyLoadRangeProvider;
+import '../../editor/providers/document_notifier.dart' show lazyLoadRangeProvider, undoStepsProvider;
 import '../../editor/rendering/mesh_page_renderer.dart' show meshCoarseOverviewProvider, meshRendererEnabledProvider;
 import 'package:path/path.dart' as p;
 
@@ -212,6 +212,14 @@ class SettingsNotifier extends Notifier<Settings> {
     await file.writeAsString(jsonEncode(config), flush: true,);
   }
 
+  Future<void> setUndoSteps(int value) async {
+    state = state.copyWith(undoSteps: value);
+    ref.read(undoStepsProvider.notifier).set(value);
+    final config = await loadConfig();
+    config['undoSteps'] = value;
+    await file.writeAsString(jsonEncode(config), flush: true,);
+  }
+
   Future<void> setLoadedPages(int value) async {
     state = state.copyWith(loadedPages: value);
     ref.read(lazyLoadRangeProvider.notifier).set((value - 1) ~/ 2);
@@ -361,6 +369,9 @@ class SettingsNotifier extends Notifier<Settings> {
       loadedPages: Settings.loadedPagesChoices.contains(config['loadedPages'])
           ? config['loadedPages'] as int
           : Settings.defaultLoadedPages,
+      undoSteps: Settings.undoStepsChoices.contains(config['undoSteps'])
+          ? config['undoSteps'] as int
+          : Settings.defaultUndoSteps,
       fileManagerGrid: config['fileManagerGrid'] != false,
       thumbnailPage: ThumbnailPage.fromConfig(config['thumbnailPage']),
       theme: ThemeData(colorScheme: ColorScheme(
@@ -382,6 +393,7 @@ class SettingsNotifier extends Notifier<Settings> {
     ref.read(meshRendererEnabledProvider.notifier).set(state.renderer == RendererChoice.mesh);
     ref.read(meshCoarseOverviewProvider.notifier).set(state.coarseOverview);
     ref.read(lazyLoadRangeProvider.notifier).set((state.loadedPages - 1) ~/ 2);
+    ref.read(undoStepsProvider.notifier).set(state.undoSteps);
   }
 
   Future<void> writeColorsToConfig(bool darkMode, ColorScheme colorScheme)async {

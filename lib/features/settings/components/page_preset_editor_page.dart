@@ -150,9 +150,14 @@ class _PagePresetEditorPageState extends ConsumerState<PagePresetEditorPage> {
             ButtonSegment(value: PageLines.none, label: Text(l.page_lines_none)),
             ButtonSegment(value: PageLines.ruled, label: Text(l.page_lines_ruled)),
             ButtonSegment(value: PageLines.squared, label: Text(l.page_lines_squared)),
+            ButtonSegment(value: PageLines.dotted, label: Text(l.page_lines_dotted)),
           ],
           selected: {preset.lines},
-          onSelectionChanged: (v) => update(preset.copyWith(lines: v.first)),
+          // Dots as thin as lines are hard to see: start them at 0.5 mm.
+          onSelectionChanged: (v) => update(preset.copyWith(
+            lines: v.first,
+            lineWidth: v.first == PageLines.dotted && preset.lineWidth < 0.5 ? 0.5 : null,
+          )),
         ),
         if (preset.lines != PageLines.none) ...[
           const SizedBox(height: 8),
@@ -166,7 +171,7 @@ class _PagePresetEditorPageState extends ConsumerState<PagePresetEditorPage> {
             onChanged: (v) => update(preset.copyWith(spacing: v)),
           ),
           _sliderRow(
-            label: l.preset_line_width,
+            label: preset.lines == PageLines.dotted ? l.preset_dot_size : l.preset_line_width,
             value: preset.lineWidth.clamp(0.05, 1.5),
             min: 0.05,
             max: 1.5,

@@ -81,6 +81,11 @@ class Settings {
   static const loadedPagesChoices = [3, 5, 7, 9];
   static const defaultLoadedPages = 3;
 
+  /// Undo steps kept per open document; the oldest go beyond that. Default 50 (was a fixed 10).
+  final int undoSteps;
+  static const undoStepsChoices = [10, 20, 50, 100, 200, 500];
+  static const defaultUndoSteps = 50;
+
   /// The file manager shows files as a grid of thumbnails (else as a list).
   final bool fileManagerGrid;
   /// The page of a note shown as its thumbnail.
@@ -113,6 +118,7 @@ class Settings {
     int? pdfPixelsPerPoint,
     int? loadedDocumentTabs,
     int? loadedPages,
+    int? undoSteps,
     bool? fileManagerGrid,
     ThumbnailPage? thumbnailPage,
     ThemeData? theme,
@@ -139,6 +145,7 @@ class Settings {
         pdfPixelsPerPoint = pdfPixelsPerPoint ?? defaultPdfPixelsPerPoint,
         loadedDocumentTabs = loadedDocumentTabs ?? defaultLoadedDocumentTabs,
         loadedPages = loadedPages ?? defaultLoadedPages,
+        undoSteps = undoSteps ?? defaultUndoSteps,
         fileManagerGrid = fileManagerGrid ?? true,
         thumbnailPage = thumbnailPage ?? ThumbnailPage.first,
         theme = theme ?? ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue ,brightness: Brightness.light,)),
@@ -170,6 +177,7 @@ class Settings {
     int? pdfPixelsPerPoint,
     int? loadedDocumentTabs,
     int? loadedPages,
+    int? undoSteps,
     bool? fileManagerGrid,
     ThumbnailPage? thumbnailPage,
     ThemeData? theme,
@@ -200,6 +208,7 @@ class Settings {
       pdfPixelsPerPoint: pdfPixelsPerPoint ?? this.pdfPixelsPerPoint,
       loadedDocumentTabs: loadedDocumentTabs ?? this.loadedDocumentTabs,
       loadedPages: loadedPages ?? this.loadedPages,
+      undoSteps: undoSteps ?? this.undoSteps,
       fileManagerGrid: fileManagerGrid ?? this.fileManagerGrid,
       thumbnailPage: thumbnailPage ?? this.thumbnailPage,
       theme: theme ?? this.theme,

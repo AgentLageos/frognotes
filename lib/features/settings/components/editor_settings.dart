@@ -5,6 +5,7 @@ import 'package:frognotes/features/editor/components/top_bar/editor_top_bar_pane
 import 'package:frognotes/features/settings/components/toolbar_customize_page.dart';
 import '../../../core/providers/global_providers.dart';
 import '../../../l10n/app_localizations.dart';
+import '../models/settings.dart';
 
 class EditorSettings extends ConsumerWidget {
   const EditorSettings({super.key});
@@ -51,6 +52,20 @@ class EditorSettings extends ConsumerWidget {
           subtitle: Text(language.selection_highlight_hint),
           value: ref.watch(settingsProvider.select((s) => s.selectionHighlight)),
           onChanged: (value) => ref.read(settingsProvider.notifier).setSelectionHighlight(value),
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(language.undo_steps),
+          subtitle: Text(language.undo_steps_hint),
+          trailing: DropdownButton<int>(
+            value: ref.watch(settingsProvider.select((s) => s.undoSteps)),
+            items: [
+              for (final n in Settings.undoStepsChoices) DropdownMenuItem(value: n, child: Text('$n')),
+            ],
+            onChanged: (value) {
+              if (value != null) ref.read(settingsProvider.notifier).setUndoSteps(value);
+            },
+          ),
         ),
       ],
     );

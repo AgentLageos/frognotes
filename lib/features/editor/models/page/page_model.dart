@@ -115,10 +115,36 @@ class PageModel {
     );
   }
 
+  /// True if the background is a dot grid (rows of dots, see [backgroundStrokesBySpacing]).
+  bool get hasDottedBackground => backgroundStrokes.firstOrNull?.dash != null;
+
   /// Background line strokes for the given spacings (vertical lines every [verticalSpaces] mm,
   /// horizontal lines every [horizontalSpaces] mm, each list repeated across the page).
-  List<Stroke> backgroundStrokesBySpacing(List<double> horizontalSpaces, List<double> verticalSpaces, Color strokeColor, double strokeWidth) {
+  ///
+  /// [dotted] (default: as the page is now) draws a dot where the lines would cross instead: one
+  /// dotted stroke per row (dash length 0, a dot of [strokeWidth] every vertical spacing). Needs
+  /// both spacings; with only one, lines are drawn.
+  List<Stroke> backgroundStrokesBySpacing(List<double> horizontalSpaces, List<double> verticalSpaces, Color strokeColor, double strokeWidth, {bool? dotted}) {
     final result = <Stroke>[];
+    final h = horizontalSpaces.isNotEmpty && horizontalSpaces.first > 0.1 ? horizontalSpaces.first : 0.0;
+    final v = verticalSpaces.isNotEmpty && verticalSpaces.first > 0.1 ? verticalSpaces.first : 0.0;
+    if ((dotted ?? hasDottedBackground) && h > 0 && v > 0) {
+      // Columns at v, 2v, ... inside the page; the row ends half a step after the last dot, so
+      // rounding can't drop it and no dot follows.
+      final columns = ((pageWidth - 0.01) / v).floor();
+      if (columns < 1) return result;
+      final end = columns * v + v / 2;
+      for (var y = h; y < pageHeight - 0.01; y += h) {
+        result.add(Stroke(
+          color: strokeColor,
+          width: strokeWidth,
+          points: [PointModel(pos: Offset(v, y), width: strokeWidth), PointModel(pos: Offset(end, y), width: strokeWidth)],
+          kind: StrokeKind.shape,
+          dash: StrokeDash(on: 0, off: v, solidFrom: 2),
+        ).frozen());
+      }
+      return result;
+    }
     double i = 0;
 
     if (verticalSpaces.isNotEmpty && verticalSpaces.first>0.1) {
@@ -143,8 +169,8 @@ class PageModel {
   }
 
   /// This page with background lines for the given spacings (see [backgroundStrokesBySpacing]).
-  PageModel withBackgroundSpacing(List<double> horizontalSpaces, List<double> verticalSpaces, Color strokeColor, double strokeWidth) =>
-      copyWith(backgroundStrokes: backgroundStrokesBySpacing(horizontalSpaces, verticalSpaces, strokeColor, strokeWidth));
+  PageModel withBackgroundSpacing(List<double> horizontalSpaces, List<double> verticalSpaces, Color strokeColor, double strokeWidth, {bool? dotted}) =>
+      copyWith(backgroundStrokes: backgroundStrokesBySpacing(horizontalSpaces, verticalSpaces, strokeColor, strokeWidth, dotted: dotted));
 
 
 

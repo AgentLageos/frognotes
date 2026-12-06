@@ -1,46 +1,62 @@
 import 'dart:ui';
+import '../../features/editor/models/page/point.dart';
 import '../../features/editor/models/page/stroke.dart';
 
 void drawStrokes(Canvas canvas, List<Stroke> strokes, double scale, double blur) {
   for (final stroke in strokes) {
     if (stroke.points.isEmpty) continue;
+    final dash = stroke.dash;
+    if (dash == null) {
+      _drawPoints(canvas, stroke.drawColor, stroke.points, scale);
+    } else {
+      // Dashed and dotted strokes (and dotted page backgrounds): each piece on its own.
+      for (final piece in dash.pieces(stroke.points)) {
+        _drawPoints(canvas, stroke.drawColor, piece, scale);
+      }
+    }
+  }
+}
+
+void _drawPoints(Canvas canvas, Color color, List<PointModel> points, double scale) {
+  {
+    if (points.isEmpty) return;
 
     final paint = Paint()
-      ..color = stroke.drawColor
+      ..color = color
       ..isAntiAlias = true
     ;
 
 
-    if (stroke.points.length == 1) {
-      final p = stroke.points.first.pos * scale;
-      final w = stroke.points.first.width * scale;
+    if (points.length == 1) {
+      final p = points.first.pos * scale;
+      final w = points.first.width * scale;
       canvas.drawCircle(p, w / 2, paint);
-      continue;
+      return;
     }
 
-    final sameWidth = stroke.points.every((p) => p.width == stroke.points.first.width);
+    final sameWidth = points.every((p) => p.width == points.first.width);
 
     if (sameWidth) {
       paint
         ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke.points.first.width * scale
+        ..strokeWidth = points.first.width * scale
         ..strokeCap = StrokeCap.round
         ..strokeJoin = StrokeJoin.round;
 
-      for (int i = 0; i < stroke.points.length - 1; i++) {
-        final p0 = stroke.points[i].pos * scale;
-        final p1 = stroke.points[i + 1].pos * scale;
+      for (int i = 0; i < points.length - 1; i++) {
+        final p0 = points[i].pos * scale;
+        final p1 = points[i + 1].pos * scale;
         canvas.drawLine(p0, p1, paint);
       }
     } else {
       final left = <Offset>[];
       final right = <Offset>[];
 
-      for (int i = 0; i < stroke.points.length - 1; i++) {
-        final p0 = stroke.points[i].pos * scale;
-        final p1 = stroke.points[i + 1].pos * scale;
-        final w0 = stroke.points[i].width * scale;
-        final w1 = stroke.points[i + 1].width * scale;
+      for (int i = 0; i < points.length - 1; i++) {
+        final p0 = points[i].pos * scale;
+        final p1 = points[i + 1].pos * scale;
+        final w0 = points[i].width * scale;
+        final w1 = points[i + 1].width * scale;
 
         final dir = p1 - p0;
         final distance = dir.distance;
@@ -49,7 +65,7 @@ void drawStrokes(Canvas canvas, List<Stroke> strokes, double scale, double blur)
         left.add(p0 + normal * w0 / 2);
         right.add(p0 - normal * w0 / 2);
 
-        if (i == stroke.points.length - 2) {
+        if (i == points.length - 2) {
           left.add(p1 + normal * w1 / 2);
           right.add(p1 - normal * w1 / 2);
         }
@@ -67,8 +83,8 @@ void drawStrokes(Canvas canvas, List<Stroke> strokes, double scale, double blur)
         }
         path.close();
 
-        canvas.drawCircle(stroke.points.first.pos * scale, stroke.points.first.width * scale / 2, paint);
-        canvas.drawCircle(stroke.points.last.pos * scale, stroke.points.last.width * scale / 2, paint);
+        canvas.drawCircle(points.first.pos * scale, points.first.width * scale / 2, paint);
+        canvas.drawCircle(points.last.pos * scale, points.last.width * scale / 2, paint);
 
         paint.style = PaintingStyle.fill;
         canvas.drawPath(path, paint);
