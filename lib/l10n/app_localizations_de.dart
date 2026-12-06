@@ -626,6 +626,32 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String import_note_title(String format) {
+    return '$format-Notiz importieren?';
+  }
+
+  @override
+  String import_note_question(String format) {
+    return 'Die $format-Datei wird in eine neue, bearbeitbare Notiz umgewandelt. Möglicherweise wird nicht alles korrekt übernommen.';
+  }
+
+  @override
+  String import_note_failed(String error) {
+    return 'Die Datei konnte nicht importiert werden.\n\n$error';
+  }
+
+  @override
+  String import_done_skipped(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Elemente konnten',
+      one: '1 Element konnte',
+    );
+    return '$name importiert. $_temp0 nicht umgewandelt werden.';
+  }
+
+  @override
   String pdf_importing(String name) {
     return '$name wird importiert… Bitte die App geöffnet lassen.';
   }

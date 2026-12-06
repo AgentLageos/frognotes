@@ -1325,6 +1325,30 @@ abstract class AppLocalizations {
   /// **'The PDF could not be imported.\n\n{error}'**
   String import_pdf_failed(String error);
 
+  /// No description provided for @import_note_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Import {format} note?'**
+  String import_note_title(String format);
+
+  /// No description provided for @import_note_question.
+  ///
+  /// In en, this message translates to:
+  /// **'The {format} file is converted into a new, editable note. Not everything may be converted correctly.'**
+  String import_note_question(String format);
+
+  /// No description provided for @import_note_failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The file could not be imported.\n\n{error}'**
+  String import_note_failed(String error);
+
+  /// No description provided for @import_done_skipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {name}. {count, plural, =1{1 element} other{{count} elements}} could not be converted.'**
+  String import_done_skipped(String name, int count);
+
   /// No description provided for @pdf_importing.
   ///
   /// In en, this message translates to:

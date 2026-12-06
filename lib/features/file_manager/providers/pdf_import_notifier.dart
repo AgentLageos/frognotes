@@ -15,6 +15,7 @@ import '../../editor/models/page/document_model.dart';
 import '../../editor/models/page/image_model.dart';
 import '../../editor/models/page/page_model.dart';
 import '../../editor/rendering/pdf_pages.dart';
+import '../../import/note_importer.dart';
 
 /// A running or just finished PDF import, shown by the file manager's banner.
 class PdfImportState {
@@ -40,14 +41,18 @@ class PdfImportState {
   /// Set when the import failed.
   final Object? error;
 
+  /// Elements of a foreign note ([importNote]) that could not be converted.
+  final int skipped;
+
   const PdfImportState({required this.name, required this.path, this.done = 0, this.total = 0, this.finished = false,
-      this.notePath, this.needsPassword = false, this.wrongPassword = false, this.error});
+      this.notePath, this.needsPassword = false, this.wrongPassword = false, this.error, this.skipped = 0});
 
   bool get running => !finished && error == null && !needsPassword;
 
-  PdfImportState copyWith({int? done, int? total, bool? finished, String? notePath, Object? error}) =>
+  PdfImportState copyWith({int? done, int? total, bool? finished, String? notePath, Object? error, int? skipped}) =>
       PdfImportState(name: name, path: path, done: done ?? this.done, total: total ?? this.total,
-          finished: finished ?? this.finished, notePath: notePath ?? this.notePath, error: error ?? this.error);
+          finished: finished ?? this.finished, notePath: notePath ?? this.notePath, error: error ?? this.error,
+          skipped: skipped ?? this.skipped);
 }
 
 /// Thrown when pdfium can't be loaded on this platform.
@@ -56,8 +61,8 @@ class PdfUnsupportedException implements Exception {
   String toString() => 'PDF import is not available on this platform.';
 }
 
-/// Imports PDFs into notes (one at a time, M6). The PDF is copied unchanged into the new note
-/// (a `pdf` block); each page gets the PDF page as background, rendered on demand by pdfium
+/// Imports PDFs and other apps' notes ([noteImporters], e.g. GoodNotes) into notes, one at a
+/// time. PDFs (M6): the PDF is copied unchanged into the new note (a `pdf` block); each page gets the PDF page as background, rendered on demand by pdfium
 /// (D8). Only page count and sizes are read, so the import takes as long as copying the file.
 ///
 /// A password-protected PDF waits for its password ([PdfImportState.needsPassword], [retry]); the
@@ -79,7 +84,7 @@ class PdfImportNotifier extends Notifier<PdfImportState?> {
 
   Timer? _hideTimer;
 
-  /// Starts importing the PDF at [pdfPath] into `name.bnf` (or `name (1).bnf`, …) next to it.
+  /// Starts importing the PDF (or other importable file, [noteImporterFor]) at [pdfPath] into `name.bnf` (or `name (1).bnf`, …) next to it.
   /// Returns false (and does nothing) if an import is already running.
   bool start(String pdfPath) {
     if (running) return false;
@@ -107,6 +112,13 @@ class PdfImportNotifier extends Notifier<PdfImportState?> {
   Future<void> _run(String pdfPath, String? password) async {
     try {
       final defaultPage = ref.read(editorSetupProvider)[0].defaultPage;
+      if (noteImporterFor(pdfPath) != null) {
+        final result = await importNote(pdfPath, defaultPage: defaultPage);
+        final skipped = result.skipped.values.fold(0, (a, b) => a + b);
+        state = state!.copyWith(finished: true, notePath: result.notePath, skipped: skipped);
+        _hideTimer = Timer(skipped > 0 ? doneMessageTime * 2 : doneMessageTime, dismiss);
+        return;
+      }
       final settings = ref.read(settingsProvider);
       final notePath = settings.pdfImportAsImages
           ? await importPdfAsImages(pdfPath, password: password, defaultPage: defaultPage,
@@ -144,7 +156,7 @@ Future<String?> importPdf(String pdfPath, {String? password, PageModel? defaultP
     print('pdf_import: $pdfPath, $count pages, ${(length / 1e6).toStringAsFixed(1)} MB');
     if (count == 0) return null;
 
-    final notePath = await _freeBnfPath(pdfPath);
+    final notePath = await freeNotePath(pdfPath);
     var source = pdfPath;
     if (password != null) {
       // Stored without encryption, so the note opens without the password.
@@ -206,7 +218,7 @@ Future<String?> importPdfAsImages(String pdfPath, {String? password, PageModel? 
     print('pdf_import: $pdfPath as images, $count pages, $pixelsPerPoint px per point');
     onProgress?.call(0, count);
     if (count == 0) return null;
-    final notePath = await _freeBnfPath(pdfPath);
+    final notePath = await freeNotePath(pdfPath);
     temp = '$notePath.import.tmp';
 
     const mmPerPoint = 25.4 / 72;
@@ -252,19 +264,6 @@ Future<void> _deleteIfExists(String path) async {
   } on FileSystemException {
     // already gone
   }
-}
-
-/// Path for the note created from the PDF at [pdfPath]: same folder and name with a `.bnf`
-/// extension. If that file exists, `name (1).bnf`, `name (2).bnf`, ... is used, so neither the
-/// PDF nor an existing note is overwritten.
-Future<String> _freeBnfPath(String pdfPath) async {
-  final dir = p.dirname(pdfPath);
-  final name = p.basenameWithoutExtension(pdfPath);
-  String candidate = p.join(dir, '$name.bnf');
-  for (int i = 1; await FileSystemEntity.type(candidate) != FileSystemEntityType.notFound; i++) {
-    candidate = p.join(dir, '$name ($i).bnf');
-  }
-  return candidate;
 }
 
 final pdfImportProvider = NotifierProvider<PdfImportNotifier, PdfImportState?>(PdfImportNotifier.new);

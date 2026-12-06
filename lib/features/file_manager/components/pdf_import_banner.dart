@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../import/note_importer.dart';
 import '../providers/pdf_import_notifier.dart';
 
 /// Strip below the file manager's top bar for a running or just finished PDF import: progress and
@@ -25,11 +26,13 @@ class PdfImportBanner extends ConsumerWidget {
     if (import.error is PdfUnsupportedException) {
       message = text.pdf_unsupported;
     } else if (import.error != null) {
-      message = text.import_pdf_failed(import.error.toString());
+      message = noteImporterFor(import.path) != null
+          ? text.import_note_failed(import.error.toString())
+          : text.import_pdf_failed(import.error.toString());
     } else if (import.needsPassword) {
       message = import.wrongPassword ? text.pdf_password_wrong(import.name) : text.pdf_password_needed(import.name);
     } else if (import.finished) {
-      message = text.pdf_import_done(import.name);
+      message = import.skipped > 0 ? text.import_done_skipped(import.name, import.skipped) : text.pdf_import_done(import.name);
     } else if (import.total > 0) {
       message = text.pdf_importing_pages(import.name, import.done, import.total);
     } else {
@@ -46,7 +49,7 @@ class PdfImportBanner extends ConsumerWidget {
           children: [
             Row(
               children: [
-                Icon(failed ? Icons.error_outline : import.finished ? Icons.check : Icons.picture_as_pdf,
+                Icon(failed ? Icons.error_outline : import.finished ? Icons.check : Icons.file_download_outlined,
                     color: foreground, size: 20),
                 const SizedBox(width: 12),
                 Expanded(child: Text(message, style: TextStyle(color: foreground))),
