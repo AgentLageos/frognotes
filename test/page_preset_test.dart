@@ -7,6 +7,7 @@ import 'package:frognotes/core/providers/global_providers.dart';
 import 'package:frognotes/features/editor/data/document_file.dart';
 import 'package:frognotes/features/editor/data/document_store.dart';
 import 'package:frognotes/features/editor/models/page/document_model.dart';
+import 'package:frognotes/features/editor/providers/document_notifier.dart' show DocumentNotifier;
 import 'package:frognotes/features/editor/models/page/page_model.dart';
 import 'package:frognotes/features/editor/models/page/page_preset.dart';
 import 'package:frognotes/features/editor/models/page/point.dart';
@@ -195,6 +196,54 @@ void main() {
           expect(preset.matches(page), isTrue, reason: 'page ${page.pageID}');
         }
         expect(stored.last.strokes.single.strokeID, stroke.strokeID, reason: 'content stays');
+      });
+    });
+
+    /// Applies A5 ruled to the first page, then dotted A4 to all pages (most of them only in the
+    /// file), then [steps]; closes the document and returns the pages in the file.
+    Future<List<PageModel>> setupThen(Future<void> Function(DocumentNotifier notifier) steps) async {
+      docID = (await container.read(openDocumentsProvider.notifier).open(path))!;
+      final keepAlive = container.listen(documentProvider(docID), (_, _) {});
+      final notifier = container.read(documentProvider(docID).notifier);
+      final dotted = builtIn('a4_dotted_5');
+      await notifier.applyPageSetup(pages.first.pageID, builtIn('a5_ruled_7').applyTo);
+      await notifier.applyPageSetupToAll(dotted.applyTo, defaultPage: dotted.applyTo(doc().defaultPage));
+      expect(doc().pageHeights, everyElement(297));
+      expect(doc().defaultPage.hasDottedBackground, isTrue);
+      await steps(notifier);
+      await settle();
+      keepAlive.close();
+      await container.read(openDocumentsProvider.notifier).close(docID);
+      return storedPages();
+    }
+
+    testWidgets('undoing a page setup gives every page its setup back, also pages in the file', (tester) async {
+      await tester.runAsync(() async {
+        final stored = await setupThen((notifier) async {
+          await notifier.undo();
+          expect(doc().pageHeights.first, 210, reason: 'back to the setup before (A5 ruled)');
+          expect(doc().pageHeights.skip(1), everyElement(150));
+          expect(doc().defaultPage.hasDottedBackground, isFalse);
+          await notifier.undo();
+          expect(doc().pageHeights, everyElement(150));
+          expect(doc().loadedPage(pages.first.pageID)!.backgroundStrokes, isEmpty);
+        });
+        expect(stored.map((p) => p.pageHeight), everyElement(150));
+        expect(stored.every((p) => p.backgroundStrokes.isEmpty), isTrue);
+        expect(stored.last.strokes.single.strokeID, stroke.strokeID, reason: 'content stays');
+      });
+    });
+
+    testWidgets('redoing a page setup applies it again', (tester) async {
+      await tester.runAsync(() async {
+        final stored = await setupThen((notifier) async {
+          await notifier.undo();
+          await notifier.redo();
+          expect(doc().pageHeights, everyElement(297));
+          expect(doc().defaultPage.hasDottedBackground, isTrue);
+        });
+        expect(stored.every(builtIn('a4_dotted_5').matches), isTrue);
+        expect(stored.last.strokes.single.strokeID, stroke.strokeID);
       });
     });
 

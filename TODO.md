@@ -25,9 +25,6 @@ Replaces `TODO.txt`, `NEEDS_FIX.txt` and `PLANNED_FEATURES.txt` (merged 2026-12-
   tools are only partly finished; see the roadmap for what is missing in each.
 - **R11-01**: mesh renderer is the default, but the full check of all tools on the tablet and
   on Linux has not been done yet. Expect it to turn up more issues here.
-- The page setup in the editor (⋯ menu) is switched off ("TODO REIMPLEMENT ME" in
-  `drop_down_menu_button.dart`): a page's size and background can only be chosen for new
-  documents (Settings → Document), not changed in an open one.
 - The classic Dart renderer (fallback) draws dotted backgrounds and dashed lines as solid lines.
 
 ### Page grid

@@ -69,8 +69,7 @@ class _DropDownMenuButtonState extends State<DropDownMenuButton> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
 
-                          //TODO REIMPLEMENT ME
-                          //ListTile(leading: Icon(Icons.sticky_note_2_outlined), title: Text(text.page_setup), onTap: () {widget.onItemSelected('pageSetup');_removeDropdown();},),
+                          ListTile(leading: Icon(Icons.sticky_note_2_outlined), title: Text(text.page_setup), onTap: () {widget.onItemSelected('pageSetup');_removeDropdown();},),
                           ListTile(leading: Icon(Icons.image_outlined), title: Text(text.import_image), onTap: () {widget.onItemSelected('importImage');_removeDropdown();},),
                           ListTile(leading: Icon(Icons.picture_as_pdf_outlined), title: Text(text.export_pdf), onTap: () {widget.onItemSelected('exportPdf');_removeDropdown();},),
                           //ListTile(leading: Icon(Icons.access_alarm),  title: Text('PLACEHOLDER 3'),onTap: () {widget.onItemSelected('PLACEHOLDER 3');_removeDropdown();},),

@@ -12,6 +12,7 @@ import '../models/commands/command.dart';
 import '../models/commands/modify_elements_command.dart';
 import '../models/commands/modify_pages_command.dart';
 import '../models/commands/move_page_command.dart';
+import '../models/commands/page_setup_command.dart';
 import '../models/commands/undo_history.dart';
 import '../../settings/models/settings.dart' show Settings;
 import '../models/page/document_model.dart';
@@ -511,41 +512,64 @@ class DocumentNotifier extends Notifier<DocumentModel> {
 
   void setDefaultPage(PageModel newDefaultPage) => state = state.copyWith(defaultPage: newDefaultPage);
 
-  /// Applies a page setup [change] (size, color, background; e.g. [PagePreset.applyTo]) to the
-  /// loaded page [pageID] and renders it again.
-  Future<void> applyPageSetup(int pageID, PageModel Function(PageModel page) change) async {
-    if (state.loadedPage(pageID) == null) {
-      final page = await _currentPage(pageID);
-      if (page == null || !ref.mounted) return;
-      if (state.loadedPage(pageID) == null) {
-        await _changeStoredPages([pageID], change);
-        return;
-      }
-    }
-    _changeLoadedPages((p) => p.pageID == pageID ? change(p) : p);
-    await _rerender(pageID);
-  }
+  /// Applies a page setup [change] (size, color, background; e.g. [PagePreset.applyTo]) to page
+  /// [pageID] (loaded or in the file) and renders it again. Can be undone.
+  Future<void> applyPageSetup(int pageID, PageModel Function(PageModel page) change) =>
+      _recordPageSetup([pageID], change);
 
   /// Applies a page setup [change] to every page of the document: the loaded ones in memory,
   /// the others in the file. [change] must give the same result when applied twice (a page that
   /// enters the loaded window meanwhile gets it again). [defaultPage], if given, becomes the
-  /// page that new pages of this document copy.
-  Future<void> applyPageSetupToAll(PageModel Function(PageModel page) change, {PageModel? defaultPage}) async {
+  /// page that new pages of this document copy. Can be undone.
+  Future<void> applyPageSetupToAll(PageModel Function(PageModel page) change, {PageModel? defaultPage}) =>
+      _recordPageSetup(state.pageList, change, defaultPage: defaultPage);
+
+  /// Applies [change] to [pageIDs] and adds a [PageSetupCommand] with each page's setup before
+  /// and after (only if something changed).
+  Future<void> _recordPageSetup(List<int> pageIDs, PageModel Function(PageModel page) change, {PageModel? defaultPage}) async {
+    final before = <int, PageSetup>{};
+    final after = <int, PageSetup>{};
+    final defaultBefore = state.defaultPage;
+    await _applyToPages(pageIDs, (page) {
+      before.putIfAbsent(page.pageID, () => PageSetup.of(page));      //a page can be changed twice
+      final changed = change(page);
+      after[page.pageID] = PageSetup.of(changed);
+      return changed;
+    }, defaultPage: defaultPage);
+    if (!ref.mounted || (after.isEmpty && defaultPage == null)) return;
+    _addCommands([
+      PageSetupCommand(
+        before: before,
+        after: after,
+        defaultBefore: defaultPage == null ? null : defaultBefore,
+        defaultAfter: defaultPage,
+      ),
+    ]);
+  }
+
+  /// Undo / redo of a [PageSetupCommand]: gives each page its recorded [setups].
+  Future<void> _restorePageSetup(Map<int, PageSetup> setups, PageModel? defaultPage) =>
+      _applyToPages(setups.keys.toList(), (page) => setups[page.pageID]?.applyTo(page) ?? page, defaultPage: defaultPage);
+
+  /// Applies [change] to the pages [pageIDs]: loaded ones in memory (and renders them again),
+  /// the others in the file, in batches.
+  Future<void> _applyToPages(List<int> pageIDs, PageModel Function(PageModel page) change, {PageModel? defaultPage}) async {
+    final ids = pageIDs.toSet();
     // Placeholders in the window are being loaded: wait for them, so they are changed in memory.
-    if (state.pages.any((p) => p.isTemp)) {
+    if (state.pages.any((p) => p.isTemp && ids.contains(p.pageID))) {
       await loadWindowPages();
       if (!ref.mounted) return;
     }
     if (defaultPage != null) state = state.copyWith(defaultPage: defaultPage);
 
-    final loadedIDs = [for (final p in state.pages) if (!p.isTemp) p.pageID];
-    _changeLoadedPages(change);
+    final loadedIDs = [for (final p in state.pages) if (!p.isTemp && ids.contains(p.pageID)) p.pageID];
+    _changeLoadedPages((p) => ids.contains(p.pageID) ? change(p) : p);
     for (final id in loadedIDs) {
       await _rerender(id);
       if (!ref.mounted) return;
     }
 
-    final stored = [for (final id in state.pageList) if (!loadedIDs.contains(id)) id];
+    final stored = [for (final id in state.pageList) if (ids.contains(id) && !loadedIDs.contains(id)) id];
     const batch = 20;     // keeps memory low for long documents
     for (var i = 0; i < stored.length; i += batch) {
       await _changeStoredPages(stored.sublist(i, min(i + batch, stored.length)), change);
@@ -619,6 +643,8 @@ class DocumentNotifier extends Notifier<DocumentModel> {
           [for (final p in command.addPages) p.pageID]);
     } else if (command is MovePageCommand) {
       await movePageExecute(command.pageID, command.fromIndex);
+    } else if (command is PageSetupCommand) {
+      await _restorePageSetup(command.before, command.defaultBefore);
     }
     if (ref.mounted) state = state.copyWith(commandIndex: doc.commandIndex - 1);
   });
@@ -640,6 +666,8 @@ class DocumentNotifier extends Notifier<DocumentModel> {
           [for (final p in command.removePages) p.pageID]);
     } else if (command is MovePageCommand) {
       await movePageExecute(command.pageID, command.toIndex);
+    } else if (command is PageSetupCommand) {
+      await _restorePageSetup(command.after, command.defaultAfter);
     }
     if (ref.mounted) state = state.copyWith(commandIndex: doc.commandIndex + 1);
   });
