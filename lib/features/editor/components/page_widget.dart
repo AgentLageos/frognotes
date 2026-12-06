@@ -20,6 +20,9 @@ import 'package:frognotes/features/editor/models/tools/tool.dart';
 import 'package:frognotes/features/editor/models/page/image_model.dart';
 import 'package:frognotes/features/editor/models/page/text_box_model.dart';
 import 'package:frognotes/features/editor/models/tools/text_tool.dart';
+import 'package:frognotes/features/editor/models/tools/diagram_tool.dart';
+import 'package:frognotes/features/editor/models/page/figure_model.dart';
+import 'package:frognotes/features/editor/components/diagram_menu.dart' show showFigureParamsDialog;
 
 import 'package:frognotes/features/editor/models/page/stroke.dart';
 import 'package:frognotes/features/editor/models/page/point.dart';
@@ -125,6 +128,7 @@ class PageWidgetState extends ConsumerState<PageWidget> {
         transform: _selectionTransform,
         images: activeImages,
         texts: activeTexts,
+        figures: activeFigures,
         // no highlight while scaling: its copies would be rebuilt on every move too
         highlight: ref.read(settingsProvider).selectionHighlight && selectionOperation != 2 && selectionOperation != 3
             ? _selectionColor
@@ -145,7 +149,7 @@ class PageWidgetState extends ConsumerState<PageWidget> {
     final renderer = ref.read(documentProvider(docID).notifier).renderer;
     LivePainter.paintSelection(canvas, _liveSelection(), renderer is MeshPageRenderer ? renderer : null, docID);
     SelectionPainter(controlColor: _selectionControlColor, selectionStrokes: selectionStrokes, selectionActive: true,
-        selectionOperation: selectionOperation).paint(canvas, canvasBox?.size ?? Size.zero);
+        selectionOperation: selectionOperation, handles: !_selectionFixed, menuButtons: _menuButtons).paint(canvas, canvasBox?.size ?? Size.zero);
   }
 
   /// End of a move: if the outline's centre is over another page, the selection moves there.
@@ -170,16 +174,19 @@ class PageWidgetState extends ConsumerState<PageWidget> {
     final strokes = [for (final s in activeStrokes) s.copyWith(points: shifted(s.points))];
     final images = [for (final i in activeImages) i.copyWith(position: i.position + delta)];
     final texts = [for (final t in activeTexts) t.copyWith(position: t.position + delta)];
+    final figures = [for (final f in activeFigures) f.copyWith(position: f.position + delta)];
     final outline = selectionStrokes.last.copyWith(points: shifted(selectionStrokes.last.points));
     // Originals and (after "copy") copies may both be on this page: all of them leave it.
     final removeStrokeIDs = {for (final s in [...erasedStrokes, ...activeStrokes]) s.strokeID}.toList();
     final removeImages = [...erasedImages, ...activeImages];
     final removeTexts = [...activeTexts];
+    final removeFigures = [...activeFigures];
     final colors = (_selectionColor, _selectionControlColor);
 
     await ref.read(documentProvider(docID).notifier).moveElementsToPage(pageID, target.pageID,
         removeStrokeIDs: removeStrokeIDs, removeImages: removeImages, removeTexts: removeTexts,
-        addStrokes: strokes, addImages: images, addTexts: texts);
+        addStrokes: strokes, addImages: images, addTexts: texts,
+        removeFigures: removeFigures, addFigures: figures);
 
     // The carrier draws the selection until the target page has it.
     _carried = false;
@@ -194,24 +201,26 @@ class PageWidgetState extends ConsumerState<PageWidget> {
         erasedImages = [];
         activeImages = [];
         activeTexts = [];
+        activeFigures = [];
         _selectionTransform = Matrix4.identity();
       });
     }
     if (target.mounted) {
-      target.receiveSelection(strokes: strokes, images: images, texts: texts, outline: outline,
+      target.receiveSelection(strokes: strokes, images: images, texts: texts, figures: figures, outline: outline,
           selectionColor: colors.$1, controlColor: colors.$2);
     }
   }
 
   /// Takes over a selection moved here from another page (its elements are on this page already).
   void receiveSelection({required List<Stroke> strokes, required List<ImageModel> images, required List<TextBoxModel> texts,
-      required Stroke outline, required Color selectionColor, required Color controlColor}) {
+      List<FigureModel> figures = const [], required Stroke outline, required Color selectionColor, required Color controlColor}) {
     setState(() {
       erasedStrokes = [...strokes];
       activeStrokes = [...strokes];
       erasedImages = [...images];
       activeImages = [...images];
       activeTexts = [...texts];
+      activeFigures = [...figures];
       selectionStrokes = [outline];
       selectionActive = true;
       selectionOperation = -1;
@@ -255,6 +264,10 @@ class PageWidgetState extends ConsumerState<PageWidget> {
     activeTexts = [
       for (final text in activeTexts)
         text.copyWith(position: MatrixUtils.transformPoint(m, text.position), rotation: text.rotation + angle),
+    ];
+    activeFigures = [
+      for (final figure in activeFigures)
+        figure.copyWith(position: MatrixUtils.transformPoint(m, figure.position), rotation: figure.rotation + angle),
     ];
     _selectionTransform = Matrix4.identity();
   }
@@ -310,6 +323,27 @@ class PageWidgetState extends ConsumerState<PageWidget> {
 
   /// Text boxes the eraser touched during the current drag (hidden, removed at pen-up).
   List<TextBoxModel> erasedTexts = [];
+
+  /// Selected figures (hidden on the page, drawn by the live layer while selected). Figures are
+  /// never erased.
+  List<FigureModel> activeFigures = [];
+
+  /// A selection with a fixed figure (a Smith chart on its page) can't be moved, scaled or rotated.
+  bool get _selectionFixed => activeFigures.any((f) => f.fixed);
+
+  /// The figure whose parameters the selection menu can edit (a selection of just one figure).
+  FigureModel? get _editableFigure =>
+      activeFigures.length == 1 && activeStrokes.isEmpty && activeImages.isEmpty && activeTexts.isEmpty &&
+              (activeFigures.single.figureKind?.params.isNotEmpty ?? false)
+          ? activeFigures.single
+          : null;
+
+  /// Buttons of the selection menu: delete, copy (not for a fixed figure), colour, edit (one figure).
+  int get _menuButtons => 2 + (_selectionFixed ? 0 : 1) + (_editableFigure != null ? 1 : 0);
+
+  /// A touch with the diagram tool: its pointer and where it started (global).
+  int? _diagramPointer;
+  Offset _diagramDown = Offset.zero;
 
   // ------------------------------------------------------------ text tool
 
@@ -525,6 +559,11 @@ class PageWidgetState extends ConsumerState<PageWidget> {
                     handleSelectionStart(event, selectedTool);
                     return;
                   }
+                  if (ref.read(editorSetupProvider.select((s) => s[editorIndex].tools[s[editorIndex].toolIndex])) is DiagramTool) {
+                    _diagramPointer = event.pointer;
+                    _diagramDown = event.position;
+                    return;
+                  }
                   // the current tool: the page doesn't rebuild when the tool changes
                   final textTool = ref.read(editorSetupProvider.select((s) => s[editorIndex].tools[s[editorIndex].toolIndex])) is TextTool;
                   if (_editingText != null || textTool) {
@@ -541,6 +580,10 @@ class PageWidgetState extends ConsumerState<PageWidget> {
                     _textPointerUp(event);
                     return;
                   }
+                  if (event.pointer == _diagramPointer) {
+                    _diagramPointerUp(event);
+                    return;
+                  }
                   _pointerUp(event);
                 },
                 behavior: HitTestBehavior.opaque,
@@ -552,9 +595,11 @@ class PageWidgetState extends ConsumerState<PageWidget> {
                             if (selectionActive) for (final t in activeTexts) t.textID,
                             for (final t in erasedTexts) t.textID,
                             ?_editingText?.textID,
-                          }),
+                          },
+                          hiddenFigureIDs: {if (selectionActive) for (final f in activeFigures) f.figureID}),
                       //VVV  displaying selection outline and selection menu   VVV
-                      SelectionDrawer(repaint: _live, controlColor: _selectionControlColor, applyColor: penColor, width: pageWidth, height: pageHeight, selectionStrokes: _carried ? const [] : selectionStrokes, selectionActive: selectionActive && !_carried, selectionOperation: selectionOperation, selectionColor: selectionColor, deleteSelection: () { deleteSelection(); }, copySelection: () { copySelection();}, colorSelection: () { colorSelection(ref); },),
+                      SelectionDrawer(repaint: _live, controlColor: _selectionControlColor, applyColor: penColor, width: pageWidth, height: pageHeight, selectionStrokes: _carried ? const [] : selectionStrokes, selectionActive: selectionActive && !_carried, selectionOperation: selectionOperation, selectionColor: selectionColor, deleteSelection: () { deleteSelection(); }, copySelection: _selectionFixed ? null : () { copySelection();}, colorSelection: () { colorSelection(ref); },
+                          editSelection: _editableFigure == null ? null : _editSelectedFigure, handles: !_selectionFixed),
                       //displaying pagenumber (and pageid in debug mode), NEEDS TO BE HERE SO STYLUS IS RECOGNIZED OVER TEXT AND DOESNT GET OVERLAYED WHILE ERASING
                       if (settings.debugMode || ref.watch(settingsProvider.select((s) => s.showPageNumbers)))
                         Positioned(right: 16, bottom: 16, child: Text(
@@ -734,7 +779,7 @@ class PageWidgetState extends ConsumerState<PageWidget> {
         setState(() {});
 
       }
-      else if (selectedTool is SelectionTool && selectionActive==true) {
+      else if ((selectedTool is SelectionTool || selectedTool is DiagramTool) && selectionActive==true) {
         // Only the live layer and the outline repaint (no page widget rebuild per move, R10-03).
         handleSelectionAction(localPosition);
         _live.changed();
@@ -899,8 +944,21 @@ class PageWidgetState extends ConsumerState<PageWidget> {
           }
         }
 
+        for (final figure in page.figures) {
+          final figureBounds = figure.bounds;
+          if (!selectionBounds.overlaps(figureBounds)) continue;
+          final corners = figure.corners;
+          final outline = Stroke(color: Colors.white, width: 0, points: [for (final c in [...corners, corners.first]) PointModel(pos: c, width: 0)]);
+          // A fixed figure (a Smith chart filling its page) only when it is encircled, so ink on it
+          // can be selected by touching.
+          if (setup.selectionMode && !figure.fixed ? lasso.touches(outline) : lasso.inside(outline)) {
+            activeFigures.add(figure);
+            selectionHighlight = adjustSelectionHighlight(selectionHighlight, figureBounds);
+          }
+        }
+
         selectionStrokes.last.points.clear();
-        if(activeStrokes.isNotEmpty || activeImages.isNotEmpty || activeTexts.isNotEmpty){
+        if(activeStrokes.isNotEmpty || activeImages.isNotEmpty || activeTexts.isNotEmpty || activeFigures.isNotEmpty){
 
           selectionStrokes.last.points.add(PointModel(pos: selectionHighlight.topLeft, width: 0.3));
           selectionStrokes.last.points.add(PointModel(pos: selectionHighlight.bottomLeft, width: 0.3));
@@ -958,27 +1016,31 @@ class PageWidgetState extends ConsumerState<PageWidget> {
     Rect rect = Rect.fromPoints(p0, p2);
 
     Rect menuRect = stroke.getStrokeBounds();
-    Rect sideMenu = Rect.fromLTWH(menuRect.right+3, menuRect.top+5, 6, 19);
+    Rect sideMenu = Rect.fromLTWH(menuRect.right+3, menuRect.top+5, 6, selectionMenuHeight(_menuButtons));
+    // The diagram tool edits a selection like the selection tool; a fixed one only has its menu.
+    final edits = tool is SelectionTool || tool is DiagramTool;
+    final fixed = _selectionFixed;
 
 
 
 
 
-    if (tool is SelectionTool){
-
+    if (fixed && (rect.contains(pointer) || sideMenu.contains(pointer)) && edits) {
+      selectionOperation = -1;
+      return;
     }
-    if ((pointer - rotatePointer).distance < hitRadius && (tool is SelectionTool)) {
+    if ((pointer - rotatePointer).distance < hitRadius && edits) {
       selectionOperation = 1;         //rotating selection
       lastDistance = null;
       scaleCenter = null;
       lastVector = null;
     }
-    else if(((pointer - p0).distance < hitRadius || (pointer - p1).distance < hitRadius || (pointer - p2).distance < hitRadius || (pointer - p3).distance < hitRadius) && (tool is SelectionTool)){
+    else if(((pointer - p0).distance < hitRadius || (pointer - p1).distance < hitRadius || (pointer - p2).distance < hitRadius || (pointer - p3).distance < hitRadius) && edits){
       lastVector = null;
       selectionOperation = 2;           //scaling selection
 
     }
-    else if (tool is SelectionTool && selectionSideHandles(stroke).any((h) => (pointer - h.position).distance < hitRadius)) {
+    else if (edits && selectionSideHandles(stroke).any((h) => (pointer - h.position).distance < hitRadius)) {
       // side handle: scaling along one axis of the selection rectangle (R10-03)
       final handle = selectionSideHandles(stroke).firstWhere((h) => (pointer - h.position).distance < hitRadius);
       selectionOperation = 3;
@@ -986,13 +1048,13 @@ class PageWidgetState extends ConsumerState<PageWidget> {
       scaleCenter = null;
       _lastAlong = null;
     }
-    else if (rect.contains(pointer)  && (tool is SelectionTool)) {
+    else if (rect.contains(pointer)  && edits) {
       selectionOperation = 0;       //moving selection
       lastDistance = null;
       scaleCenter = null;
       lastVector = null;
     }
-    else if (sideMenu.contains(pointer)  && (tool is SelectionTool)) {
+    else if (sideMenu.contains(pointer)  && edits) {
       selectionOperation = -1;
       lastDistance = null;
       scaleCenter = null;
@@ -1012,7 +1074,7 @@ class PageWidgetState extends ConsumerState<PageWidget> {
       }
 
       await ref.read(documentProvider(docID).notifier).modifyElements(pageID, activeStrokes, copiedAddedImages, erasedStrokeIDs, erasedImages,
-          addTexts: activeTexts);
+          addTexts: activeTexts, addFigures: activeFigures);
 
 
       oldPosition = Offset(0,0);
@@ -1026,6 +1088,7 @@ class PageWidgetState extends ConsumerState<PageWidget> {
       activeImages = [];
       erasedImages = [];
       activeTexts = [];
+      activeFigures = [];
       // Rebuild so DrawerWidget sees the cleared lists (the mesh renderer would keep the
       // selected strokes hidden otherwise).
       if (mounted) setState(() {});
@@ -1225,6 +1288,28 @@ class PageWidgetState extends ConsumerState<PageWidget> {
           return text.copyWith(position: scaled(text.position), width: max(text.width * factor, TextBoxModel.minWidth));
         }(),
     ];
+    // Figures get wider or higher along their own axes; their lines and labels keep their size.
+    activeFigures = [
+      for (final figure in activeFigures)
+        () {
+          final c = cos(figure.rotation), sn = sin(figure.rotation);
+          final fx = 1 + (k.abs() - 1) * (c * axis.dx + sn * axis.dy).abs();
+          final fy = 1 + (k.abs() - 1) * (-sn * axis.dx + c * axis.dy).abs();
+          return _resizedFigure(figure, scaled(figure.position), fx, fy);
+        }(),
+    ];
+  }
+
+  /// [figure] at [position], [fx] times wider and [fy] times higher (both by the larger change if
+  /// its kind keeps an aspect), at least [FigureModel.minSide].
+  FigureModel _resizedFigure(FigureModel figure, Offset position, double fx, double fy) {
+    if (figure.figureKind?.aspect != null) {
+      final f = (fx - 1).abs() >= (fy - 1).abs() ? fx : fy;
+      fx = f;
+      fy = f;
+    }
+    return figure.copyWith(position: position,
+        width: max(figure.width * fx, FigureModel.minSide), height: max(figure.height * fy, FigureModel.minSide));
   }
 
   void scaleSelectionXY(Offset currentPosition) {
@@ -1274,6 +1359,15 @@ class PageWidgetState extends ConsumerState<PageWidget> {
       for (final text in activeTexts)
         text.copyWith(position: scalePointXY(text.position, center, scaleX, scaleY),
             width: max(text.width * factor, TextBoxModel.minWidth), fontSize: max(text.fontSize * factor, 0.5)),
+    ];
+    activeFigures = [
+      for (final figure in activeFigures)
+        () {
+          final c = cos(figure.rotation).abs(), sn = sin(figure.rotation).abs();
+          final fx = sqrt(pow(scaleX * c, 2) + pow(scaleY * sn, 2));
+          final fy = sqrt(pow(scaleX * sn, 2) + pow(scaleY * c, 2));
+          return _resizedFigure(figure, scalePointXY(figure.position, center, scaleX, scaleY), fx, fy);
+        }(),
     ];
 
     lastVector = vector;
@@ -1336,7 +1430,7 @@ class PageWidgetState extends ConsumerState<PageWidget> {
     final idsToRemove = activeStrokes.map((s) => s.strokeID).toList();
 
     await ref.read(documentProvider(docID).notifier).modifyElements(pageID, [], [], idsToRemove.toList(), activeImages,
-        removeTexts: activeTexts);
+        removeTexts: activeTexts, removeFigures: activeFigures);
 
     eraserUsed = false;
     _returnToPreviousTool(ref.read(editorSetupProvider.select((s) => s[editorIndex].tools[s[editorIndex].toolIndex])));
@@ -1344,6 +1438,7 @@ class PageWidgetState extends ConsumerState<PageWidget> {
 
     activeImages = [];
     activeTexts = [];
+    activeFigures = [];
     selectionActive = false;
     selectionStrokes = [];
     erasedStrokes = [];
@@ -1368,6 +1463,7 @@ class PageWidgetState extends ConsumerState<PageWidget> {
     erasedImages = [];
 
     activeTexts = activeTexts.map((t) => t.copy()).toList();     //added to the page when the selection ends
+    activeFigures = activeFigures.map((f) => f.copy()).toList();
 
 
 
@@ -1389,7 +1485,77 @@ class PageWidgetState extends ConsumerState<PageWidget> {
     final color = ref.read(editorSetupProvider)[editorIndex].colors[ref.read(editorSetupProvider)[editorIndex].colorIndex];
     activeStrokes = [for (final s in activeStrokes) s.copyWith(color: color)];
     activeTexts = [for (final t in activeTexts) t.copyWith(color: color)];
+    activeFigures = [for (final f in activeFigures) f.copyWith(color: color)];
     setState(() {});
+    _live.changed();
+  }
+
+  /// The selection menu's edit button: the parameters of the selected figure (axis ranges, ...).
+  /// The change goes into the document when the selection ends, like a recolour.
+  Future<void> _editSelectedFigure() async {
+    final figure = _editableFigure;
+    final kind = figure?.figureKind;
+    if (figure == null || kind == null) return;
+    final params = await showFigureParamsDialog(context, kind, figure.params);
+    if (params == null || !mounted || !selectionActive || activeFigures.length != 1 || activeFigures.single.figureID != figure.figureID) return;
+    setState(() => activeFigures = [activeFigures.single.copyWith(params: params)]);
+    _live.changed();
+  }
+
+  // ============================================================
+  // Diagram tool
+  // ============================================================
+
+  /// A tap with the diagram tool: on a figure it selects that figure; elsewhere it places the
+  /// diagram chosen in the menu, centred on the tap (diagrams with a page of their own are
+  /// inserted from the menu instead).
+  void _diagramPointerUp(PointerEvent event) {
+    _diagramPointer = null;
+    if ((event.position - _diagramDown).distance > _tapSlop || selectionActive) return;
+    final setup = ref.read(editorSetupProvider)[editorIndex];
+    final tool = setup.tools[setup.toolIndex];
+    if (tool is! DiagramTool) return;
+    final pos = _pagePosition(event);
+    final page = ref.read(documentProvider(docID)).loadedPage(pageID);
+    if (pos == null || page == null) return;
+    final hit = page.figures.reversed.where((f) => f.contains(pos, slop: 1)).firstOrNull;
+    if (hit != null) {
+      selectFigure(hit);
+      return;
+    }
+    final template = DiagramTemplate.byID(tool.template);
+    if (template == null || template.ownPage) return;
+    final size = template.size;
+    double place(double at, double length, double room) => length >= room ? 0 : (at - length / 2).clamp(0, room - length);
+    final figure = FigureModel(
+      kind: template.kind,
+      position: Offset(place(pos.dx, size.width, page.pageWidth), place(pos.dy, size.height, page.pageHeight)),
+      width: size.width,
+      height: size.height,
+      params: tool.paramsFor(template),
+    );
+    unawaited(ref.read(documentProvider(docID).notifier).modifyElements(pageID, [], [], [], [], addFigures: [figure]));
+  }
+
+  /// Selects [figure] alone, as if encircled with the lasso: handles to move and scale it, the
+  /// menu to remove, recolour or edit it.
+  void selectFigure(FigureModel figure) {
+    final selectionTool = ref.read(editorSetupProvider)[editorIndex].tools.whereType<SelectionTool>().firstOrNull;
+    _selectionColor = selectionTool?.selectionColor ?? Colors.blue;
+    _selectionControlColor = selectionTool?.controlColor ?? Colors.red;
+    final b = figure.bounds;
+    setState(() {
+      activeFigures = [figure];
+      selectionStrokes = [
+        Stroke(color: _selectionColor, width: -1, points: [
+          for (final p in [b.topLeft, b.bottomLeft, b.bottomRight, b.topRight]) PointModel(pos: p, width: 0.3),
+        ]),
+      ];
+      selectionActive = true;
+      selectionOperation = -1;
+      _selectionTransform = Matrix4.identity();
+    });
+    _live.changed();
   }
 
 

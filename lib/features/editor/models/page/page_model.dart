@@ -5,6 +5,7 @@ import 'package:frognotes/features/editor/models/page/point.dart';
 import 'package:flutter/material.dart';
 import 'image_model.dart';
 import 'text_box_model.dart';
+import 'figure_model.dart';
 import 'stroke.dart';
 import 'package:frognotes/core/utils/id_generator.dart';
 
@@ -39,6 +40,9 @@ class PageModel {
   final List<ImageModel> images;
   /// Text boxes, drawn above the images and markers and under the ink.
   final List<TextBoxModel> texts;
+  /// Figures (diagrams), drawn above the images and under the text boxes, markers and ink. Not
+  /// erasable.
+  final List<FigureModel> figures;
   final double pageHeight;
   final double pageWidth;
   final Color pageColor;
@@ -64,6 +68,7 @@ class PageModel {
     List<Stroke>? backgroundStrokes,
     List<ImageModel>? images,
     List<TextBoxModel>? texts,
+    List<FigureModel>? figures,
     double? pageHeight,
     double? pageWidth,
     Color? pageColor,
@@ -76,6 +81,7 @@ class PageModel {
         backgroundStrokes = List.unmodifiable([for (final s in backgroundStrokes ?? const <Stroke>[]) s.frozen()]),
         images = List.unmodifiable(images ?? const <ImageModel>[]),
         texts = List.unmodifiable(texts ?? const <TextBoxModel>[]),
+        figures = List.unmodifiable(figures ?? const <FigureModel>[]),
         pageHeight = pageHeight ?? 297,
         pageWidth = pageWidth ?? 210,
         pageColor = pageColor ?? Colors.white,
@@ -88,6 +94,7 @@ class PageModel {
     List<Stroke>? backgroundStrokes,
     List<ImageModel>? images,
     List<TextBoxModel>? texts,
+    List<FigureModel>? figures,
     double? pageHeight,
     double? pageWidth,
     Color? pageColor,
@@ -103,6 +110,7 @@ class PageModel {
       backgroundStrokes: backgroundStrokes ?? this.backgroundStrokes,
       images: images ?? this.images,
       texts: texts ?? this.texts,
+      figures: figures ?? this.figures,
       pageHeight: pageHeight ?? this.pageHeight,
       pageWidth: pageWidth ?? this.pageWidth,
       pageColor: pageColor?? this.pageColor,
@@ -326,6 +334,11 @@ class PageModel {
     for (final text in texts) {
       builder.add(text.encode());
     }
+    // Figures: u32 count, then each figure (FigureModel.encode).
+    builder.add((ByteData(4)..setUint32(0, figures.length, Endian.little)).buffer.asUint8List());
+    for (final figure in figures) {
+      builder.add(figure.encode());
+    }
     return (bytes: builder.takeBytes(), images: imageBlocks, pdfBlockID: pdfBackground?.blockID);
   }
 
@@ -467,6 +480,18 @@ class PageModel {
       }
     }
 
+    // Pages written before figures existed end here.
+    final figures = <FigureModel>[];
+    if (offset < bytes.length) {
+      final figureCount = data.getUint32(offset, Endian.little);
+      offset += 4;
+      for (int i = 0; i < figureCount; i++) {
+        final (figure, next) = FigureModel.decode(data, offset);
+        figures.add(figure);
+        offset = next;
+      }
+    }
+
     for (final stroke in strokes) {
       stroke.meshPoints;
     }
@@ -485,6 +510,7 @@ class PageModel {
       horizontalSpaces: horizontalSpaces,
       pdfBackground: pdfBackground,
       texts: texts,
+      figures: figures,
     );
     return (page: page, images: images, backgroundImage: backgroundImage);
   }

@@ -2002,6 +2002,276 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'PDF exported to: {path}'**
   String pdf_exported_to(String path);
+
+  /// No description provided for @toolbar_diagram.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagram'**
+  String get toolbar_diagram;
+
+  /// No description provided for @diagram_menu_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagrams'**
+  String get diagram_menu_title;
+
+  /// No description provided for @diagram_on_page.
+  ///
+  /// In en, this message translates to:
+  /// **'On the page'**
+  String get diagram_on_page;
+
+  /// No description provided for @diagram_own_page.
+  ///
+  /// In en, this message translates to:
+  /// **'On a new page'**
+  String get diagram_own_page;
+
+  /// No description provided for @diagram_place_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the page to place it. Tap a diagram to select it.'**
+  String get diagram_place_hint;
+
+  /// No description provided for @diagram_axes.
+  ///
+  /// In en, this message translates to:
+  /// **'Axes'**
+  String get diagram_axes;
+
+  /// No description provided for @diagram_semilog.
+  ///
+  /// In en, this message translates to:
+  /// **'Semi-log'**
+  String get diagram_semilog;
+
+  /// No description provided for @diagram_loglog.
+  ///
+  /// In en, this message translates to:
+  /// **'Log-log'**
+  String get diagram_loglog;
+
+  /// No description provided for @diagram_bode.
+  ///
+  /// In en, this message translates to:
+  /// **'Bode plot'**
+  String get diagram_bode;
+
+  /// No description provided for @diagram_polar.
+  ///
+  /// In en, this message translates to:
+  /// **'Polar'**
+  String get diagram_polar;
+
+  /// No description provided for @diagram_complex_plane.
+  ///
+  /// In en, this message translates to:
+  /// **'Pole-zero plane'**
+  String get diagram_complex_plane;
+
+  /// No description provided for @diagram_number_line.
+  ///
+  /// In en, this message translates to:
+  /// **'Number line'**
+  String get diagram_number_line;
+
+  /// No description provided for @diagram_smith.
+  ///
+  /// In en, this message translates to:
+  /// **'Smith chart'**
+  String get diagram_smith;
+
+  /// No description provided for @diagram_smith_inverted.
+  ///
+  /// In en, this message translates to:
+  /// **'Smith chart (inverted)'**
+  String get diagram_smith_inverted;
+
+  /// No description provided for @diagram_defaults.
+  ///
+  /// In en, this message translates to:
+  /// **'Defaults: {name}'**
+  String diagram_defaults(String name);
+
+  /// No description provided for @diagram_edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit diagram'**
+  String get diagram_edit;
+
+  /// No description provided for @diagram_reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get diagram_reset;
+
+  /// No description provided for @figure_from.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get figure_from;
+
+  /// No description provided for @figure_to.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get figure_to;
+
+  /// No description provided for @figure_step.
+  ///
+  /// In en, this message translates to:
+  /// **'Step'**
+  String get figure_step;
+
+  /// No description provided for @figure_x_from.
+  ///
+  /// In en, this message translates to:
+  /// **'x from'**
+  String get figure_x_from;
+
+  /// No description provided for @figure_x_to.
+  ///
+  /// In en, this message translates to:
+  /// **'x to'**
+  String get figure_x_to;
+
+  /// No description provided for @figure_x_step.
+  ///
+  /// In en, this message translates to:
+  /// **'x step'**
+  String get figure_x_step;
+
+  /// No description provided for @figure_y_from.
+  ///
+  /// In en, this message translates to:
+  /// **'y from'**
+  String get figure_y_from;
+
+  /// No description provided for @figure_y_to.
+  ///
+  /// In en, this message translates to:
+  /// **'y to'**
+  String get figure_y_to;
+
+  /// No description provided for @figure_y_step.
+  ///
+  /// In en, this message translates to:
+  /// **'y step'**
+  String get figure_y_step;
+
+  /// No description provided for @figure_grid.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid'**
+  String get figure_grid;
+
+  /// No description provided for @figure_labels.
+  ///
+  /// In en, this message translates to:
+  /// **'Labels'**
+  String get figure_labels;
+
+  /// No description provided for @figure_x_start_exp.
+  ///
+  /// In en, this message translates to:
+  /// **'x starts at 10^'**
+  String get figure_x_start_exp;
+
+  /// No description provided for @figure_x_decades.
+  ///
+  /// In en, this message translates to:
+  /// **'x decades'**
+  String get figure_x_decades;
+
+  /// No description provided for @figure_y_start_exp.
+  ///
+  /// In en, this message translates to:
+  /// **'y starts at 10^'**
+  String get figure_y_start_exp;
+
+  /// No description provided for @figure_y_decades.
+  ///
+  /// In en, this message translates to:
+  /// **'y decades'**
+  String get figure_y_decades;
+
+  /// No description provided for @figure_mag_from.
+  ///
+  /// In en, this message translates to:
+  /// **'Magnitude from (dB)'**
+  String get figure_mag_from;
+
+  /// No description provided for @figure_mag_to.
+  ///
+  /// In en, this message translates to:
+  /// **'Magnitude to (dB)'**
+  String get figure_mag_to;
+
+  /// No description provided for @figure_mag_step.
+  ///
+  /// In en, this message translates to:
+  /// **'Magnitude step (dB)'**
+  String get figure_mag_step;
+
+  /// No description provided for @figure_phase_from.
+  ///
+  /// In en, this message translates to:
+  /// **'Phase from (°)'**
+  String get figure_phase_from;
+
+  /// No description provided for @figure_phase_to.
+  ///
+  /// In en, this message translates to:
+  /// **'Phase to (°)'**
+  String get figure_phase_to;
+
+  /// No description provided for @figure_phase_step.
+  ///
+  /// In en, this message translates to:
+  /// **'Phase step (°)'**
+  String get figure_phase_step;
+
+  /// No description provided for @figure_rings.
+  ///
+  /// In en, this message translates to:
+  /// **'Rings'**
+  String get figure_rings;
+
+  /// No description provided for @figure_radius.
+  ///
+  /// In en, this message translates to:
+  /// **'Outer radius'**
+  String get figure_radius;
+
+  /// No description provided for @figure_angle_step.
+  ///
+  /// In en, this message translates to:
+  /// **'Angle step (°)'**
+  String get figure_angle_step;
+
+  /// No description provided for @figure_range.
+  ///
+  /// In en, this message translates to:
+  /// **'Range (±)'**
+  String get figure_range;
+
+  /// No description provided for @figure_unit_circle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit circle'**
+  String get figure_unit_circle;
+
+  /// No description provided for @figure_inverted.
+  ///
+  /// In en, this message translates to:
+  /// **'Inverted (admittance)'**
+  String get figure_inverted;
+
+  /// No description provided for @figure_invalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a number'**
+  String get figure_invalid;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

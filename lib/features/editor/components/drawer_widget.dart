@@ -15,6 +15,7 @@ import '../../../core/providers/global_providers.dart';
 import '../models/page/page_model.dart';
 import '../models/page/image_model.dart';
 import '../models/page/text_box_model.dart';
+import '../models/page/figure_model.dart';
 import '../models/page/tile.dart';
 import '../rendering/page_tiles.dart';
 import '../rendering/mesh_page_renderer.dart';
@@ -83,9 +84,12 @@ class LiveSelection {
   final Matrix4 transform;
   final List<ImageModel> images;
   final List<TextBoxModel> texts;
+  /// Figures, through [transform] like the text boxes.
+  final List<FigureModel> figures;
   final Color? highlight;
 
-  const LiveSelection({required this.strokes, required this.transform, required this.images, this.texts = const [], this.highlight});
+  const LiveSelection({required this.strokes, required this.transform, required this.images, this.texts = const [],
+      this.figures = const [], this.highlight});
 }
 
 
@@ -98,6 +102,8 @@ class DrawerWidget extends ConsumerStatefulWidget {
   final List<ImageModel> erasedImages;
   /// Text boxes not drawn by the page (selected, or open for typing).
   final Set<int> hiddenTextIDs;
+  /// Figures not drawn by the page (selected).
+  final Set<int> hiddenFigureIDs;
 
   const DrawerWidget({
     super.key,
@@ -107,6 +113,7 @@ class DrawerWidget extends ConsumerStatefulWidget {
     required this.erasedStrokes,
     this.erasedImages = const [],
     this.hiddenTextIDs = const {},
+    this.hiddenFigureIDs = const {},
   });
 
 
@@ -256,6 +263,7 @@ class DrawerWidgetState extends ConsumerState<DrawerWidget> {
                 erasedStrokes: List.unmodifiable(erasedStrokes),
                 hiddenImageIDs: {for (final image in widget.erasedImages) image.imageID},
                 hiddenTextIDs: widget.hiddenTextIDs,
+                hiddenFigureIDs: widget.hiddenFigureIDs,
                 page: page,
                 debugMode: debugMode,
                 pdf: _pdfFor(page),
@@ -320,6 +328,8 @@ class PagePainter extends CustomPainter {
   final Set<int> hiddenImageIDs;
   /// Text boxes drawn elsewhere (selected) or not at all (open in the text field).
   final Set<int> hiddenTextIDs;
+  /// Figures drawn by [LivePainter] instead (selected).
+  final Set<int> hiddenFigureIDs;
   final PageModel page;
   final bool debugMode;
   /// Live strokes whose markers this painter draws (mesh renderer only).
@@ -341,6 +351,7 @@ class PagePainter extends CustomPainter {
     required this.erasedStrokes,
     this.hiddenImageIDs = const {},
     this.hiddenTextIDs = const {},
+    this.hiddenFigureIDs = const {},
     required this.page,
     required this.debugMode,
     this.pdf,
@@ -357,12 +368,19 @@ class PagePainter extends CustomPainter {
     meshes?.paintBackground(canvas);              //background (line pattern)
     _paintTileBackgrounds(canvas);
     _paintImages(canvas);                         //images lie between background and ink
+    _paintFigures(canvas);                        //diagrams above the images, under markers, text and ink
     _paintMarkers(canvas, size);                  //markers under text and ink (a highlighter)
     _paintTexts(canvas);                          //typed text above markers, under the ink
     meshes?.paintInk(canvas);                     //ink
     final redrawIDs = _paintTileInk(canvas);
     if (redrawIDs.isNotEmpty) {
       drawStrokes(canvas, page.strokes.where((s) => redrawIDs.contains(s.strokeID)).toList(), 1, 0);
+    }
+  }
+
+  void _paintFigures(Canvas canvas) {
+    for (final figure in page.figures) {
+      if (!hiddenFigureIDs.contains(figure.figureID)) figure.paint(canvas);
     }
   }
 
@@ -491,6 +509,7 @@ class PagePainter extends CustomPainter {
       !_sameStrokes(_liveMarkers, oldDelegate._liveMarkers) ||
       !setEquals(hiddenImageIDs, oldDelegate.hiddenImageIDs) ||
       !setEquals(hiddenTextIDs, oldDelegate.hiddenTextIDs) ||
+      !setEquals(hiddenFigureIDs, oldDelegate.hiddenFigureIDs) ||
       !_sameStrokes(erasedStrokes, oldDelegate.erasedStrokes);
 
   static bool _sameStrokes(List<Stroke> a, List<Stroke> b) {
@@ -607,9 +626,12 @@ class LivePainter extends CustomPainter {
     for (final image in selection.images) {
       _drawImage(canvas, image);
     }
-    if (selection.strokes.isEmpty && selection.texts.isEmpty) return;
+    if (selection.strokes.isEmpty && selection.texts.isEmpty && selection.figures.isEmpty) return;
     canvas.save();
     canvas.transform(selection.transform.storage);
+    for (final figure in selection.figures) {
+      figure.paint(canvas);
+    }
     for (final text in selection.texts) {
       text.paint(canvas);
     }

@@ -1003,4 +1003,141 @@ class AppLocalizationsEn extends AppLocalizations {
   String pdf_exported_to(String path) {
     return 'PDF exported to: $path';
   }
+
+  @override
+  String get toolbar_diagram => 'Diagram';
+
+  @override
+  String get diagram_menu_title => 'Diagrams';
+
+  @override
+  String get diagram_on_page => 'On the page';
+
+  @override
+  String get diagram_own_page => 'On a new page';
+
+  @override
+  String get diagram_place_hint => 'Tap the page to place it. Tap a diagram to select it.';
+
+  @override
+  String get diagram_axes => 'Axes';
+
+  @override
+  String get diagram_semilog => 'Semi-log';
+
+  @override
+  String get diagram_loglog => 'Log-log';
+
+  @override
+  String get diagram_bode => 'Bode plot';
+
+  @override
+  String get diagram_polar => 'Polar';
+
+  @override
+  String get diagram_complex_plane => 'Pole-zero plane';
+
+  @override
+  String get diagram_number_line => 'Number line';
+
+  @override
+  String get diagram_smith => 'Smith chart';
+
+  @override
+  String get diagram_smith_inverted => 'Smith chart (inverted)';
+
+  @override
+  String diagram_defaults(String name) {
+    return 'Defaults: $name';
+  }
+
+  @override
+  String get diagram_edit => 'Edit diagram';
+
+  @override
+  String get diagram_reset => 'Reset';
+
+  @override
+  String get figure_from => 'From';
+
+  @override
+  String get figure_to => 'To';
+
+  @override
+  String get figure_step => 'Step';
+
+  @override
+  String get figure_x_from => 'x from';
+
+  @override
+  String get figure_x_to => 'x to';
+
+  @override
+  String get figure_x_step => 'x step';
+
+  @override
+  String get figure_y_from => 'y from';
+
+  @override
+  String get figure_y_to => 'y to';
+
+  @override
+  String get figure_y_step => 'y step';
+
+  @override
+  String get figure_grid => 'Grid';
+
+  @override
+  String get figure_labels => 'Labels';
+
+  @override
+  String get figure_x_start_exp => 'x starts at 10^';
+
+  @override
+  String get figure_x_decades => 'x decades';
+
+  @override
+  String get figure_y_start_exp => 'y starts at 10^';
+
+  @override
+  String get figure_y_decades => 'y decades';
+
+  @override
+  String get figure_mag_from => 'Magnitude from (dB)';
+
+  @override
+  String get figure_mag_to => 'Magnitude to (dB)';
+
+  @override
+  String get figure_mag_step => 'Magnitude step (dB)';
+
+  @override
+  String get figure_phase_from => 'Phase from (°)';
+
+  @override
+  String get figure_phase_to => 'Phase to (°)';
+
+  @override
+  String get figure_phase_step => 'Phase step (°)';
+
+  @override
+  String get figure_rings => 'Rings';
+
+  @override
+  String get figure_radius => 'Outer radius';
+
+  @override
+  String get figure_angle_step => 'Angle step (°)';
+
+  @override
+  String get figure_range => 'Range (±)';
+
+  @override
+  String get figure_unit_circle => 'Unit circle';
+
+  @override
+  String get figure_inverted => 'Inverted (admittance)';
+
+  @override
+  String get figure_invalid => 'Enter a number';
 }

@@ -22,6 +22,7 @@ import '../models/page/image_model.dart';
 import '../models/page/page_model.dart';
 import '../models/page/stroke.dart';
 import '../models/page/text_box_model.dart';
+import '../models/page/figure_model.dart';
 import '../rendering/page_renderer.dart';
 import '../rendering/mesh_page_renderer.dart';
 import 'open_documents_notifier.dart';
@@ -93,17 +94,19 @@ class DocumentNotifier extends Notifier<DocumentModel> {
   /// Added strokes are appended (drawn on top), or go to [addStrokeIndexes] (positions in the
   /// stroke list after the change, same order as [addStrokes]).
   Future<void> modifyElements(int pageID, List<Stroke> addStrokes, List<ImageModel> addImages, List<int> removeStrokeIDs, List<ImageModel> removeImages,
-      {List<int>? addStrokeIndexes, List<TextBoxModel> addTexts = const [], List<TextBoxModel> removeTexts = const []}) async {
+      {List<int>? addStrokeIndexes, List<TextBoxModel> addTexts = const [], List<TextBoxModel> removeTexts = const [],
+      List<FigureModel> addFigures = const [], List<FigureModel> removeFigures = const []}) async {
     final page = await _currentPage(pageID);
     if (page == null || !ref.mounted) {
       print("document_notifier: modifyElements: page $pageID not found");
       return;
     }
     final command = _elementsCommand(page, addStrokes, addImages, removeStrokeIDs, removeImages,
-        addStrokeIndexes: addStrokeIndexes, addTexts: addTexts, removeTexts: removeTexts);
+        addStrokeIndexes: addStrokeIndexes, addTexts: addTexts, removeTexts: removeTexts,
+        addFigures: addFigures, removeFigures: removeFigures);
     _addCommands([command]);
     await _executeElements(command, removeImageIDs: [for (final i in removeImages) i.imageID],
-        removeTextIDs: [for (final t in removeTexts) t.textID]);
+        removeTextIDs: [for (final t in removeTexts) t.textID], removeFigureIDs: [for (final f in removeFigures) f.figureID]);
   }
 
   /// Moves elements from page [fromPageID] to page [toPageID] in one undo step (a selection
@@ -117,6 +120,8 @@ class DocumentNotifier extends Notifier<DocumentModel> {
     List<Stroke> addStrokes = const [],
     List<ImageModel> addImages = const [],
     List<TextBoxModel> addTexts = const [],
+    List<FigureModel> removeFigures = const [],
+    List<FigureModel> addFigures = const [],
   }) async {
     final from = await _currentPage(fromPageID);
     final to = await _currentPage(toPageID);
@@ -126,11 +131,11 @@ class DocumentNotifier extends Notifier<DocumentModel> {
     }
     final present = {for (final i in from.images) i.imageID};
     final removed = [for (final i in removeImages) if (present.contains(i.imageID)) i];
-    final remove = _elementsCommand(from, const [], const [], removeStrokeIDs, removed, removeTexts: removeTexts);
-    final add = _elementsCommand(to, addStrokes, addImages, const [], const [], addTexts: addTexts);
+    final remove = _elementsCommand(from, const [], const [], removeStrokeIDs, removed, removeTexts: removeTexts, removeFigures: removeFigures);
+    final add = _elementsCommand(to, addStrokes, addImages, const [], const [], addTexts: addTexts, addFigures: addFigures);
     _addCommands([CompoundCommand([remove, add])]);
     await _executeElements(remove, removeImageIDs: [for (final i in removed) i.imageID],
-        removeTextIDs: [for (final t in removeTexts) t.textID]);
+        removeTextIDs: [for (final t in removeTexts) t.textID], removeFigureIDs: [for (final f in removeFigures) f.figureID]);
     if (!ref.mounted) return;
     await _executeElements(add);
   }
@@ -138,7 +143,8 @@ class DocumentNotifier extends Notifier<DocumentModel> {
   /// The [ModifyElementsCommand] for a change of [page] (see [modifyElements]).
   ModifyElementsCommand _elementsCommand(PageModel page, List<Stroke> addStrokes, List<ImageModel> addImages,
       List<int> removeStrokeIDs, List<ImageModel> removeImages,
-      {List<int>? addStrokeIndexes, List<TextBoxModel> addTexts = const [], List<TextBoxModel> removeTexts = const []}) {
+      {List<int>? addStrokeIndexes, List<TextBoxModel> addTexts = const [], List<TextBoxModel> removeTexts = const [],
+      List<FigureModel> addFigures = const [], List<FigureModel> removeFigures = const []}) {
     addStrokes = [for (final s in addStrokes) s.frozen()];     //the command and the page share these
     final removeStrokes = <Stroke>[];
     final removeStrokeIndexes = <int>[];
@@ -157,19 +163,30 @@ class DocumentNotifier extends Notifier<DocumentModel> {
       removedTexts.add(page.texts[i]);
       removedTextIndexes.add(i);
     }
+    final removeFigureIDs = {for (final f in [...removeFigures, ...addFigures]) f.figureID};
+    final removedFigures = <FigureModel>[];
+    final removedFigureIndexes = <int>[];
+    for (var i = 0; i < page.figures.length; i++) {
+      if (!removeFigureIDs.contains(page.figures[i].figureID)) continue;
+      removedFigures.add(page.figures[i]);
+      removedFigureIndexes.add(i);
+    }
     return ModifyElementsCommand(addedStrokes: addStrokes, addedImages: addImages, removedStrokes: removeStrokes, removedImages: removeImages,
         removedStrokeIndexes: removeStrokeIndexes, removedImageIndexes: removeImageIndexes, addedStrokeIndexes: addStrokeIndexes,
-        addedTexts: addTexts, removedTexts: removedTexts, removedTextIndexes: removedTextIndexes, pageID: page.pageID);
+        addedTexts: addTexts, removedTexts: removedTexts, removedTextIndexes: removedTextIndexes,
+        addedFigures: addFigures, removedFigures: removedFigures, removedFigureIndexes: removedFigureIndexes, pageID: page.pageID);
   }
 
   /// Applies [command] for the first time.
-  Future<void> _executeElements(ModifyElementsCommand command, {List<int>? removeImageIDs, List<int>? removeTextIDs}) =>
+  Future<void> _executeElements(ModifyElementsCommand command, {List<int>? removeImageIDs, List<int>? removeTextIDs, List<int>? removeFigureIDs}) =>
       modifyElementsExecute(command.pageID, command.addedStrokes, command.addedImages,
           [for (final s in command.removedStrokes) s.strokeID],
           removeImageIDs ?? [for (final i in command.removedImages) i.imageID],
           addStrokeIndexes: command.addedStrokeIndexes,
           addTexts: command.addedTexts, removeTextIDs: removeTextIDs ?? [for (final t in command.removedTexts) t.textID],
-          addTextIndexes: _textIndexesAfter(command));
+          addTextIndexes: _textIndexesAfter(command),
+          addFigures: command.addedFigures, removeFigureIDs: removeFigureIDs ?? [for (final f in command.removedFigures) f.figureID],
+          addFigureIndexes: _figureIndexesAfter(command));
 
   /// Applies a stroke/image change to page [pageID] without recording it (used by undo/redo).
   ///
@@ -182,11 +199,14 @@ class DocumentNotifier extends Notifier<DocumentModel> {
   /// to the loaded window as well.
   Future<void> modifyElementsExecute(int pageID, List<Stroke> addStrokes, List<ImageModel> addImages, List<int> removeStrokeIDs, List<int> removeImageIDs,
       {List<int>? addStrokeIndexes, List<int>? addImageIndexes,
-      List<TextBoxModel> addTexts = const [], List<int> removeTextIDs = const [], List<int>? addTextIndexes}) async {
+      List<TextBoxModel> addTexts = const [], List<int> removeTextIDs = const [], List<int>? addTextIndexes,
+      List<FigureModel> addFigures = const [], List<int> removeFigureIDs = const [], List<int>? addFigureIndexes}) async {
     final addedStrokeIDs = {for (final s in addStrokes) s.strokeID};
     final addedImageIDs = {for (final i in addImages) i.imageID};
     final changedTextIDs = {...removeTextIDs, for (final t in addTexts) t.textID};
+    final changedFigureIDs = {...removeFigureIDs, for (final f in addFigures) f.figureID};
     PageModel apply(PageModel page) => page.copyWith(
+      figures: changedFigureIDs.isEmpty ? null : _insertAt(page.figures.where((f) => !changedFigureIDs.contains(f.figureID)).toList(), addFigures, addFigureIndexes),
       texts: changedTextIDs.isEmpty ? null : _insertAt(page.texts.where((t) => !changedTextIDs.contains(t.textID)).toList(), addTexts, addTextIndexes),
       images: _insertAt(page.images.where((img) => !removeImageIDs.contains(img.imageID) && !addedImageIDs.contains(img.imageID)).toList(), addImages, addImageIndexes),
       strokes: _insertAt(page.strokes.where((stroke) => !removeStrokeIDs.contains(stroke.strokeID) && !addedStrokeIDs.contains(stroke.strokeID)).toList(), addStrokes, addStrokeIndexes),
@@ -388,6 +408,7 @@ class DocumentNotifier extends Notifier<DocumentModel> {
       strokes: [for (final s in page.strokes) s.copy()],
       images: [for (final i in page.images) i.copy()],
       texts: [for (final t in page.texts) t.copy()],
+      figures: [for (final f in page.figures) f.copy()],
     );
     await modifyPages([copy], [state.pageList.indexOf(pageID) + 1], []);
   }
@@ -399,6 +420,23 @@ class DocumentNotifier extends Notifier<DocumentModel> {
       PageModel(strokes: [], backgroundStrokes: page.backgroundStrokes, images: [], pageWidth: page.pageWidth,
           pageHeight: page.pageHeight, pageColor: page.pageColor),
     ], [index], []);
+  }
+
+  /// Inserts a page with [figure] (a diagram that needs a page of its own) after page [afterPageID]
+  /// (one undo step). The page has that page's size and colour, without its line pattern. The
+  /// figure is centred with [margin] mm around it, square if its kind keeps an aspect. Returns
+  /// the new page's position in the page list.
+  Future<int> insertFigurePage(int afterPageID, FigureModel Function(Rect area) figure, {double margin = 12}) async {
+    final index = state.pageList.indexOf(afterPageID);
+    final like = (await _currentPage(afterPageID)) ?? state.defaultPage;
+    if (!ref.mounted) return -1;
+    final width = like.pageWidth, height = like.pageHeight;
+    final area = Rect.fromLTRB(margin, margin, width - margin, height - margin);
+    final page = PageModel(strokes: [], backgroundStrokes: [], images: [], pageWidth: width, pageHeight: height,
+        pageColor: like.pageColor, figures: [figure(area)]);
+    final at = index == -1 ? state.pageList.length : index + 1;
+    await modifyPages([page], [at], []);
+    return at;
   }
 
   // ============================================================
@@ -694,7 +732,9 @@ class DocumentNotifier extends Notifier<DocumentModel> {
           [for (final s in command.addedStrokes) s.strokeID], [for (final i in command.addedImages) i.imageID],
           addStrokeIndexes: command.removedStrokeIndexes, addImageIndexes: command.removedImageIndexes,
           addTexts: command.removedTexts, addTextIndexes: command.removedTextIndexes,
-          removeTextIDs: [for (final t in command.addedTexts) t.textID]);
+          removeTextIDs: [for (final t in command.addedTexts) t.textID],
+          addFigures: command.removedFigures, addFigureIndexes: command.removedFigureIndexes,
+          removeFigureIDs: [for (final f in command.addedFigures) f.figureID]);
     } else if (command is ModifyPagesCommand) {
       await modifyPagesExecute(command.removePages, command.removePageIndexes,
           [for (final p in command.addPages) p.pageID]);
@@ -716,7 +756,9 @@ class DocumentNotifier extends Notifier<DocumentModel> {
           [for (final s in command.removedStrokes) s.strokeID], [for (final i in command.removedImages) i.imageID],
           addStrokeIndexes: command.addedStrokeIndexes,
           addTexts: command.addedTexts, removeTextIDs: [for (final t in command.removedTexts) t.textID],
-          addTextIndexes: _textIndexesAfter(command));
+          addTextIndexes: _textIndexesAfter(command),
+          addFigures: command.addedFigures, removeFigureIDs: [for (final f in command.removedFigures) f.figureID],
+          addFigureIndexes: _figureIndexesAfter(command));
     } else if (command is ModifyPagesCommand) {
       await modifyPagesExecute(command.addPages, command.addPageIndexes,
           [for (final p in command.removePages) p.pageID]);
@@ -739,6 +781,15 @@ class DocumentNotifier extends Notifier<DocumentModel> {
           switch (command.removedTexts.indexWhere((r) => r.textID == t.textID)) {
             -1 => -1,
             final i => command.removedTextIndexes[i],
+          },
+      ];
+
+  /// Where [command] puts its added figures (like [_textIndexesAfter]).
+  static List<int> _figureIndexesAfter(ModifyElementsCommand command) => [
+        for (final f in command.addedFigures)
+          switch (command.removedFigures.indexWhere((r) => r.figureID == f.figureID)) {
+            -1 => -1,
+            final i => command.removedFigureIndexes[i],
           },
       ];
 

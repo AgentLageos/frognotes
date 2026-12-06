@@ -24,6 +24,10 @@ List<({Offset position, Offset axis})> selectionSideHandles(Stroke outline) {
 }
 
 
+/// Height (mm) of the selection menu with [buttons] buttons (each 6 mm).
+double selectionMenuHeight(int buttons) => 6.0 * buttons + 1;
+
+
 class SelectionDrawer extends StatelessWidget {
   final double width;
   final double height;
@@ -32,8 +36,13 @@ class SelectionDrawer extends StatelessWidget {
   final int selectionOperation;
   final Color selectionColor;
   final VoidCallback deleteSelection;
-  final VoidCallback copySelection;
+  /// Null: no copy button (a fixed figure).
+  final VoidCallback? copySelection;
   final VoidCallback colorSelection;
+  /// Edits the parameters of a selected figure; null: no edit button.
+  final VoidCallback? editSelection;
+  /// Move, scale and rotate handles (off for a fixed figure).
+  final bool handles;
   /// Repaints the outline while the selection is dragged (the page widget isn't rebuilt per move).
   final Listenable? repaint;
   /// Colour of the handles and the menu outline (the area and outline use the stroke's colour).
@@ -55,7 +64,11 @@ class SelectionDrawer extends StatelessWidget {
     required this.deleteSelection,
     required this.copySelection,
     required this.colorSelection,
+    this.editSelection,
+    this.handles = true,
   });
+
+  int get _buttons => 2 + (copySelection != null ? 1 : 0) + (editSelection != null ? 1 : 0);
 
   @override
   Widget build(BuildContext context) {
@@ -71,6 +84,8 @@ class SelectionDrawer extends StatelessWidget {
             selectionStrokes: selectionStrokes,
             selectionActive: selectionActive,
             selectionOperation: selectionOperation,
+            handles: handles,
+            menuButtons: _buttons,
           ),
         ),
         if (selectionActive && selectionStrokes.isNotEmpty && selectionOperation == -1)..._buildOverlayButtons(),
@@ -84,7 +99,8 @@ class SelectionDrawer extends StatelessWidget {
     return [
       Positioned(
         left: strokeBounds.right - 7 + 3,
-        top: strokeBounds.top - 15,
+        // the column is scaled about its centre: its top lands 6 mm below the outline's top
+        top: strokeBounds.top + 6 - 7.0 * _buttons,
         child: Transform.scale(
           scale: 0.3,
           child: Column(
@@ -94,16 +110,22 @@ class SelectionDrawer extends StatelessWidget {
                 onTap: deleteSelection,
                 child: Icon(Icons.delete, color: selectionColor, size: 20),
               ),
-              GestureDetector(
-                onTap: copySelection,
-                child: Icon(Icons.copy, color: selectionColor, size: 20),
-              ),
+              if (copySelection != null)
+                GestureDetector(
+                  onTap: copySelection,
+                  child: Icon(Icons.copy, color: selectionColor, size: 20),
+                ),
               GestureDetector(
                 onTap: colorSelection,
                 // in the colour it applies, outlined in the control colour so light colours show
                 child: Icon(Icons.color_lens, color: applyColor ?? selectionColor, size: 20,
                     shadows: [Shadow(color: selectionColor, blurRadius: 1.5)]),
               ),
+              if (editSelection != null)
+                GestureDetector(
+                  onTap: editSelection,
+                  child: Icon(Icons.tune, color: selectionColor, size: 20),
+                ),
             ],
           ),
         ),
@@ -125,7 +147,14 @@ class SelectionPainter extends CustomPainter {
 
   final Color controlColor;
 
-  SelectionPainter({Listenable? repaint, this.controlColor = Colors.red, required this.selectionStrokes, required this.selectionActive, required this.selectionOperation})
+  /// Draws the move, scale and rotate handles (not for a fixed figure).
+  final bool handles;
+
+  /// Buttons in the menu (its outline's height, see [selectionMenuHeight]).
+  final int menuButtons;
+
+  SelectionPainter({Listenable? repaint, this.controlColor = Colors.red, required this.selectionStrokes, required this.selectionActive, required this.selectionOperation,
+      this.handles = true, this.menuButtons = 3})
       : super(repaint: repaint);
 
   @override
@@ -178,6 +207,17 @@ class SelectionPainter extends CustomPainter {
           ..isAntiAlias = true;
         final double size = 2;
 
+        if (!handles) {
+          if (selectionOperation == -1) {
+            final menuRect = stroke.getStrokeBounds();
+            canvas.drawRect(Rect.fromLTWH(menuRect.right+3, menuRect.top+5, 6, selectionMenuHeight(menuButtons)), Paint()
+              ..color = controlColor
+              ..strokeWidth = stroke.points.first.width
+              ..style = PaintingStyle.stroke);
+          }
+          continue;
+        }
+
         Offset p0 = stroke.points[0].pos;                           //  p0-------p3
         Offset p1 = stroke.points[1].pos;                           //  |         |
         Offset p2 = stroke.points[2].pos;                           //  |         |
@@ -211,7 +251,7 @@ class SelectionPainter extends CustomPainter {
 
         if (selectionOperation==-1){
           Rect menuRect = stroke.getStrokeBounds();
-          canvas.drawRect(Rect.fromLTWH(menuRect.right+3, menuRect.top+5, 6, 19), paint);
+          canvas.drawRect(Rect.fromLTWH(menuRect.right+3, menuRect.top+5, 6, selectionMenuHeight(menuButtons)), paint);
         }
 
 

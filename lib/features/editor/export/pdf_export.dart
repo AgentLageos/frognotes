@@ -11,6 +11,8 @@ import '../models/page/image_model.dart';
 import '../models/page/page_model.dart';
 import '../models/page/stroke.dart';
 import '../models/page/text_box_model.dart';
+import '../models/page/figure_model.dart';
+import '../models/page/point.dart';
 import '../rendering/pdf_pages.dart' show Pdfium;
 
 /// Thrown when an export is cancelled ([exportNoteToPdf]'s `cancelled` returned true).
@@ -104,9 +106,14 @@ Future<ExportPage> _exportPage(PageModel page, double textPxPerMm) async => Expo
       height: page.pageHeight,
       color: page.pageColor.toARGB32(),
       fromPdf: page.pdfBackground != null,
-      background: _strokes(page.backgroundStrokes),
+      // figure lines are vector shapes above the line pattern; their labels pictures like text
+      background: _strokes([...page.backgroundStrokes, for (final figure in page.figures) ..._figureStrokes(figure)]),
       images: [for (final image in [?page.backgroundImage, ...page.images]) await _image(image)],
-      texts: [for (final text in page.texts) if (text.text.trim().isNotEmpty) await _text(text, textPxPerMm)],
+      texts: [
+        for (final figure in page.figures)
+          if (figure.drawing.labels.isNotEmpty) await _figureLabels(figure, textPxPerMm),
+        for (final text in page.texts) if (text.text.trim().isNotEmpty) await _text(text, textPxPerMm),
+      ],
       strokes: _strokes(page.strokes),
     );
 
@@ -184,6 +191,37 @@ Future<ExportImage> _text(TextBoxModel text, double pxPerMm) async {
     final center = text.position + ui.Offset(hw * c - hh * s, hw * s + hh * c);
     return ExportImage(jpeg: false, data: await _rgba(image), pixelWidth: width, pixelHeight: height,
         x: center.dx - hw, y: center.dy - hh, width: size.width, height: size.height, rotation: text.rotation);
+  } finally {
+    image.dispose();
+  }
+}
+
+/// The lines of [figure] as shape strokes on the page.
+List<Stroke> _figureStrokes(FigureModel figure) => [
+      for (final line in figure.pageLines())
+        Stroke(
+          color: line.color,
+          width: -1,
+          kind: StrokeKind.shape,
+          points: [for (final p in line.points) PointModel(pos: p, width: line.width)],
+        ),
+    ];
+
+/// The labels of [figure] as a picture of its box (turned about the box's centre, see [_text]).
+Future<ExportImage> _figureLabels(FigureModel figure, double pxPerMm) async {
+  final width = math.max(1, (figure.width * pxPerMm).ceil());
+  final height = math.max(1, (figure.height * pxPerMm).ceil());
+  final recorder = ui.PictureRecorder();
+  final canvas = ui.Canvas(recorder);
+  canvas.scale(pxPerMm);
+  figure.paintContent(canvas, lines: false);
+  final picture = recorder.endRecording();
+  final image = await picture.toImage(width, height);
+  picture.dispose();
+  try {
+    final center = figure.toPage(ui.Offset(figure.width / 2, figure.height / 2));
+    return ExportImage(jpeg: false, data: await _rgba(image), pixelWidth: width, pixelHeight: height,
+        x: center.dx - figure.width / 2, y: center.dy - figure.height / 2, width: figure.width, height: figure.height, rotation: figure.rotation);
   } finally {
     image.dispose();
   }

@@ -67,6 +67,9 @@ Future<ui.Image?> paintPageThumbnail(PageModel page, {required int maxWidth, req
         Paint()..filterQuality = FilterQuality.medium);
     canvas.restore();
   }
+  for (final figure in page.figures) {
+    figure.paint(canvas);
+  }
   // Markers under the text, text under the ink, as in the editor.
   drawStrokes(canvas, [for (final s in page.strokes) if (s.ink == StrokeInk.marker) s], 1, 0);
   for (final text in page.texts) {

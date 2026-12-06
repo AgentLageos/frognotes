@@ -95,6 +95,7 @@ u8   background kind, then:
        1  one image placement (56 bytes)
        2  PDF page: u64 PDF block ID, u32 page index (0-based)
 u32  n,  n × text box                     text boxes (drawn above images and markers, under ink)
+u32  n,  n × figure                       figures: diagrams (above images, under markers, text and ink)
 ```
 
 A PDF background fills the page; the page's size is the PDF page's shown size (after its
@@ -130,6 +131,28 @@ Text box (56 bytes + text):
 
 Pages written before text boxes existed end after the background; they read as pages without
 text boxes.
+
+Figure (61 bytes + kind + parameters):
+
+```
+0   u64  figureID    identity of the figure (for undo, selection)
+8   f64  x           mm, top-left corner
+16  f64  y           mm
+24  f64  width       mm
+32  f64  height      mm
+40  f64  rotation    radians, about the top-left corner
+48  u32  colour      ARGB; axes in this colour, grid lines lighter
+52  u8   flags       bit 0: fixed (can't be moved or scaled, e.g. a Smith chart on its own page)
+53  u32  length      bytes of the kind
+57  u8[length]       the kind, UTF-8 (`axes`, `semilog`, `loglog`, `bode`, `polar`, `complexPlane`,
+                     `numberLine`, `smith`)
+..  u32  length      bytes of the parameters
+..  u8[length]       the kind's parameters as a JSON object, UTF-8 (axis ranges, steps, ...)
+```
+
+A figure's lines and labels are not stored; they are drawn from its kind and parameters. A figure
+of a kind the app doesn't know is kept as it is and drawn as nothing. Pages written before figures
+existed end after the text boxes; they read as pages without figures.
 
 ### PDF block
 
