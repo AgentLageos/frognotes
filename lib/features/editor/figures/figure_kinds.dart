@@ -2,6 +2,9 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import '../../../l10n/app_localizations.dart';
+import 'smith_chart.dart';
+
+export 'smith_chart.dart' show SmithChartFigure;
 
 /// How strong a line of a figure is drawn: fine grid, decade / major grid, axes and frames.
 enum FigureLineWeight { minor, major, axis }
@@ -15,13 +18,17 @@ class FigureLine {
 }
 
 /// A text of a figure: [text] placed so that the point [anchor] of its box (-1..1 on each axis,
-/// like [Alignment]) lies at [at].
+/// like [Alignment]) lies at [at], turned by [rotation] (radians, clockwise) about that point.
 class FigureLabel {
   final Offset at;
   final String text;
   final Offset anchor;
+  final double rotation;
 
-  const FigureLabel(this.at, this.text, [this.anchor = Offset.zero]);
+  /// Font size (mm).
+  final double size;
+
+  const FigureLabel(this.at, this.text, [this.anchor = Offset.zero, this.rotation = 0, this.size = figureLabelSize]);
 }
 
 /// What a figure draws: lines and labels, in the figure's coordinates.
@@ -522,91 +529,6 @@ class NumberLineFigure extends FigureKind {
         lines.add(FigureLine([Offset(x, y - 1), Offset(x, y + 1)], FigureLineWeight.axis));
         if (labels) texts.add(FigureLabel(Offset(x, y + 1.4), formatFigureNumber(v), const Offset(0, -1)));
       }
-    }
-    return FigureDrawing(lines, texts);
-  }
-}
-
-/// Smith chart (impedance), or inverted (admittance: mirrored).
-class SmithChartFigure extends FigureKind {
-  const SmithChartFigure();
-
-  @override
-  String get id => 'smith';
-
-  @override
-  double? get aspect => 1;
-
-  @override
-  Map<String, dynamic> get defaultParams => {'inverted': false, 'labels': true};
-
-  @override
-  List<FigureParam> get params => [
-        FigureParam('inverted', FigureParamType.toggle, (l) => l.figure_inverted),
-        FigureParam('labels', FigureParamType.toggle, (l) => l.figure_labels),
-      ];
-
-  /// Resistance circles and reactance arcs drawn (normalised values).
-  static const List<double> values = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 1.2, 1.4, 1.6, 1.8, 2, 3, 4, 5, 10, 20];
-  static final Set<double> _major = {0.2, 0.5, 1, 2, 5};
-
-  /// Values with labels.
-  static final Set<double> _labelled = {0.2, 0.5, 1, 2, 5, 10};
-
-  @override
-  FigureDrawing draw(Size size, Map<String, dynamic> p) {
-    final labels = p.b('labels', true);
-    final inverted = p.b('inverted', false);
-    final center = size.center(Offset.zero);
-    final radius = math.min(size.width, size.height) / 2 - (labels ? 5 : 0.5);
-    if (radius <= 0) return const FigureDrawing([], []);
-    final sign = inverted ? -1.0 : 1.0;
-    // reflection coefficient Γ (u right, v up) to figure coordinates
-    Offset at(double u, double v) => center + Offset(sign * u * radius, -v * radius);
-    final lines = <FigureLine>[];
-    final texts = <FigureLabel>[];
-
-    lines.add(FigureLine(_arc(center, radius), FigureLineWeight.axis));
-    lines.add(FigureLine([at(-1, 0), at(1, 0)], FigureLineWeight.axis));
-
-    for (final r in values) {
-      // constant resistance: centre (r/(1+r), 0), radius 1/(1+r); touches Γ = 1
-      final c = r / (1 + r), rr = 1 / (1 + r);
-      final points = [
-        for (var k = 0; k <= 180; k++) at(c + rr * math.cos(2 * math.pi * k / 180), rr * math.sin(2 * math.pi * k / 180)),
-      ];
-      lines.add(FigureLine(points, _major.contains(r) ? FigureLineWeight.major : FigureLineWeight.minor));
-      if (labels && _labelled.contains(r)) {
-        texts.add(FigureLabel(at(c - rr, 0) + Offset(-sign * 0.3, -0.4), formatFigureNumber(r), Offset(sign, 1)));
-      }
-    }
-    for (final x in values) {
-      for (final s in const [1.0, -1.0]) {
-        // constant reactance s·x: centre (1, 1/(s·x)), radius 1/x; the part inside |Γ| <= 1 runs from
-        // Γ = 1 to where it meets the unit circle, at Γ = (j·s·x - 1)/(j·s·x + 1)
-        final cv = 1 / (s * x), rr = 1 / x;
-        final meetU = (x * x - 1) / (x * x + 1), meetV = s * 2 * x / (x * x + 1);
-        final start = math.atan2(meetV - cv, meetU - 1);
-        final end = math.atan2(-cv, 0); // the point Γ = 1, seen from the centre
-        var sweep = end - start;
-        // the shorter way round, inside the chart
-        if (sweep > math.pi) sweep -= 2 * math.pi;
-        if (sweep < -math.pi) sweep += 2 * math.pi;
-        final steps = math.max(12, (sweep.abs() * rr * radius / 0.6).ceil()).clamp(12, 720);
-        lines.add(FigureLine([
-          for (var k = 0; k <= steps; k++)
-            at(1 + rr * math.cos(start + sweep * k / steps), cv + rr * math.sin(start + sweep * k / steps)),
-        ], _major.contains(x) ? FigureLineWeight.major : FigureLineWeight.minor));
-        if (labels && _labelled.contains(x)) {
-          final dir = Offset(sign * meetU, -meetV);
-          final name = inverted ? (s > 0 ? '-j${formatFigureNumber(x)}' : '+j${formatFigureNumber(x)}') : (s > 0 ? '+j${formatFigureNumber(x)}' : '-j${formatFigureNumber(x)}');
-          texts.add(FigureLabel(center + dir * (radius + 0.8), name, -dir));
-        }
-      }
-    }
-    if (labels) {
-      texts.add(FigureLabel(at(-1, 0) + Offset(-sign * 0.8, 0), '0', Offset(sign, 0)));
-      texts.add(FigureLabel(at(1, 0) + Offset(sign * 0.8, 0), '∞', Offset(-sign, 0)));
     }
     return FigureDrawing(lines, texts);
   }

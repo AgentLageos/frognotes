@@ -396,5 +396,7 @@
   "figure_range": "Bereich (±)",
   "figure_unit_circle": "Einheitskreis",
   "figure_inverted": "Invertiert (Admittanz)",
-  "figure_invalid": "Zahl eingeben"
+  "figure_invalid": "Zahl eingeben",
+  "figure_smith_rings": "Äußere Ringe (Winkel, Wellenlängen)",
+  "figure_smith_scales": "Radial skalierte Parameter"
 }

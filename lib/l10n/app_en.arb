@@ -426,5 +426,7 @@
   "figure_range": "Range (±)",
   "figure_unit_circle": "Unit circle",
   "figure_inverted": "Inverted (admittance)",
-  "figure_invalid": "Enter a number"
+  "figure_invalid": "Enter a number",
+  "figure_smith_rings": "Outer rings (angles, wavelengths)",
+  "figure_smith_scales": "Radially scaled parameters"
 }

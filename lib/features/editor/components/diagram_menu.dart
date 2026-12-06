@@ -146,7 +146,7 @@ class _PreviewPainter extends CustomPainter {
       position: Offset.zero,
       width: figureSize.width,
       height: figureSize.height,
-      params: {...template.figureKind.defaultParams, ...template.preset, 'labels': false},
+      params: {...template.figureKind.defaultParams, ...template.preset, 'labels': false, 'scales': false},
     );
     final scale = math.min(size.width / figure.width, size.height / figure.height);
     canvas.save();

@@ -2272,6 +2272,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter a number'**
   String get figure_invalid;
+
+  /// No description provided for @figure_smith_rings.
+  ///
+  /// In en, this message translates to:
+  /// **'Outer rings (angles, wavelengths)'**
+  String get figure_smith_rings;
+
+  /// No description provided for @figure_smith_scales.
+  ///
+  /// In en, this message translates to:
+  /// **'Radially scaled parameters'**
+  String get figure_smith_scales;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

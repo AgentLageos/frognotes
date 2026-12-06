@@ -1140,4 +1140,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get figure_invalid => 'Zahl eingeben';
+
+  @override
+  String get figure_smith_rings => 'Äußere Ringe (Winkel, Wellenlängen)';
+
+  @override
+  String get figure_smith_scales => 'Radial skalierte Parameter';
 }

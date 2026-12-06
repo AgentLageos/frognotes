@@ -166,11 +166,20 @@ class FigureModel {
     if (labels) {
       for (final label in drawing.labels) {
         final painter = TextPainter(
-          text: TextSpan(text: label.text, style: TextStyle(inherit: false, fontSize: figureLabelSize, color: color, height: 1)),
+          text: TextSpan(text: label.text, style: TextStyle(inherit: false, fontSize: label.size, color: color, height: 1)),
           textDirection: TextDirection.ltr,
         )..layout();
         final s = painter.size;
-        painter.paint(canvas, label.at - Offset((label.anchor.dx + 1) / 2 * s.width, (label.anchor.dy + 1) / 2 * s.height));
+        final offset = Offset((label.anchor.dx + 1) / 2 * s.width, (label.anchor.dy + 1) / 2 * s.height);
+        if (label.rotation == 0) {
+          painter.paint(canvas, label.at - offset);
+        } else {
+          canvas.save();
+          canvas.translate(label.at.dx, label.at.dy);
+          canvas.rotate(label.rotation);
+          painter.paint(canvas, -offset);
+          canvas.restore();
+        }
         painter.dispose();
       }
     }

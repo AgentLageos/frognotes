@@ -1140,4 +1140,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get figure_invalid => 'Enter a number';
+
+  @override
+  String get figure_smith_rings => 'Outer rings (angles, wavelengths)';
+
+  @override
+  String get figure_smith_scales => 'Radially scaled parameters';
 }

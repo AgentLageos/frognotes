@@ -108,24 +108,33 @@ void main() {
       }
     });
 
-    test('Smith chart: the r = 1 circle passes through the centre, the arcs end on the rim', () {
+    test('Smith chart: the r = 1 circle passes through the centre and touches the rim; inverted turned by 180°', () {
       const size = Size(100, 100);
-      final drawing = const SmithChartFigure().draw(size, {'labels': false});
       const center = Offset(50, 50);
       const radius = 49.5;
-      // r = 1: centre (0.5, 0), radius 0.5: its leftmost point is the chart's centre
-      final rOne = drawing.lines.where((l) => l.points.length == 181).elementAt(SmithChartFigure.values.indexOf(1) + 0);
-      final leftmost = rOne.points.reduce((a, b) => a.dx < b.dx ? a : b);
-      expect((leftmost - center).distance, lessThan(0.05));
-      for (final line in drawing.lines) {
-        for (final point in line.points) {
-          expect((point - center).distance, lessThanOrEqualTo(radius + 1e-6));
+      bool near(Offset a, Offset b) => (a - b).distance < 0.3;
+      for (final inverted in [false, true]) {
+        final drawing = const SmithChartFigure().draw(size, {'labels': false, 'rings': false, 'scales': false, 'inverted': inverted});
+        final touchPoint = center + Offset(inverted ? -radius : radius, 0);      //Γ = 1: where all circles meet
+        final rOne = drawing.lines.where((l) => l.points.length > 2 && l.points.any((p) => near(p, center)));
+        expect(rOne, isNotEmpty, reason: 'inverted: $inverted');
+        expect(rOne.any((l) => l.points.any((p) => near(p, touchPoint))), isTrue);
+        for (final line in drawing.lines) {
+          for (final point in line.points) {
+            expect((point - center).distance, lessThanOrEqualTo(radius + 1e-6));
+          }
         }
       }
-      // inverted: mirrored
-      final inverted = const SmithChartFigure().draw(size, {'labels': false, 'inverted': true});
-      final mirrored = inverted.lines.where((l) => l.points.length == 181).elementAt(SmithChartFigure.values.indexOf(1));
-      expect(mirrored.points.reduce((a, b) => a.dx > b.dx ? a : b).dx, closeTo(50, 0.05));
+    });
+
+    test('Smith chart: finer lines where there is room, ending on longer lines', () {
+      final small = const SmithChartFigure().draw(const Size(100, 100), {'labels': false, 'rings': false, 'scales': false});
+      final large = const SmithChartFigure().draw(const Size(186, 186), {'labels': false, 'rings': false, 'scales': false});
+      expect(large.lines.length, greaterThan(small.lines.length));
+      // rings and scales: more lines, still inside the box
+      final page = const SmithChartFigure().draw(const Size(186, 273), {'labels': true});
+      expect(page.lines.length, greaterThan(large.lines.length + 500));
+      expect(page.labels.length, greaterThan(200));
     });
 
     test('number formats', () {
