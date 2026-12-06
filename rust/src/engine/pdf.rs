@@ -9,13 +9,15 @@
 //! Documents are read on demand through pdfium's custom file access: only the byte ranges pdfium
 //! asks for are read, so a PDF of hundreds of MB is never held in memory.
 use std::collections::HashMap;
-use std::ffi::{c_char, c_int, c_uchar, c_ulong, c_void, CString};
+use std::ffi::{c_char, c_int, c_uchar, c_uint, c_ulong, c_void, CString};
 use std::fs::File;
 use std::sync::mpsc::{channel, Sender};
 use std::sync::{Mutex, OnceLock};
 use std::thread;
 
 use libloading::Library;
+
+use super::pdf_export::{invert, pdf_page_matrix, ImageData, Item, Matrix, PreparedPage};
 
 /// Why a call failed.
 #[derive(Debug, Clone, PartialEq)]
@@ -50,12 +52,13 @@ pub struct OpenedPdf {
 }
 
 // ============================================================
-// pdfium C API (the few functions used; fpdfview.h, fpdf_save.h)
+// pdfium C API (the few functions used; fpdfview.h, fpdf_save.h, fpdf_edit.h, fpdf_ppo.h)
 // ============================================================
 
 type Doc = *mut c_void;
 type Page = *mut c_void;
 type Bitmap = *mut c_void;
+type PageObject = *mut c_void;
 
 #[repr(C)]
 struct FileAccess {
@@ -90,6 +93,10 @@ const RENDER_ANNOT: c_int = 0x01;
 /// Bytes in R, G, B, A order instead of B, G, R, A.
 const RENDER_REVERSE_BYTE_ORDER: c_int = 0x10;
 const SAVE_REMOVE_SECURITY: c_ulong = 3;
+const FILL_NONE: c_int = 0;
+const FILL_WINDING: c_int = 2;
+const LINE_CAP_ROUND: c_int = 1;
+const LINE_JOIN_ROUND: c_int = 1;
 
 struct Api {
     _library: Library,
@@ -105,6 +112,33 @@ struct Api {
     render_page_bitmap: unsafe extern "C" fn(Bitmap, Page, c_int, c_int, c_int, c_int, c_int, c_int),
     save_as_copy: unsafe extern "C" fn(Doc, *mut FileWrite, c_ulong) -> c_int,
     get_security_handler_revision: unsafe extern "C" fn(Doc) -> c_int,
+    // Export (fpdf_edit.h, fpdf_ppo.h).
+    create_new_document: unsafe extern "C" fn() -> Doc,
+    page_new: unsafe extern "C" fn(Doc, c_int, f64, f64) -> Page,
+    page_generate_content: unsafe extern "C" fn(Page) -> c_int,
+    page_insert_object: unsafe extern "C" fn(Page, PageObject),
+    page_get_rotation: unsafe extern "C" fn(Page) -> c_int,
+    page_get_crop_box: unsafe extern "C" fn(Page, *mut f32, *mut f32, *mut f32, *mut f32) -> c_int,
+    page_get_media_box: unsafe extern "C" fn(Page, *mut f32, *mut f32, *mut f32, *mut f32) -> c_int,
+    import_pages_by_index: unsafe extern "C" fn(Doc, Doc, *const c_int, c_ulong, c_int) -> c_int,
+    move_pages: unsafe extern "C" fn(Doc, *const c_int, c_ulong, c_int) -> c_int,
+    page_obj_transform: unsafe extern "C" fn(PageObject, f64, f64, f64, f64, f64, f64),
+    page_obj_destroy: unsafe extern "C" fn(PageObject),
+    page_obj_set_fill_color: unsafe extern "C" fn(PageObject, c_uint, c_uint, c_uint, c_uint) -> c_int,
+    page_obj_set_stroke_color: unsafe extern "C" fn(PageObject, c_uint, c_uint, c_uint, c_uint) -> c_int,
+    page_obj_set_stroke_width: unsafe extern "C" fn(PageObject, f32) -> c_int,
+    page_obj_set_line_cap: unsafe extern "C" fn(PageObject, c_int) -> c_int,
+    page_obj_set_line_join: unsafe extern "C" fn(PageObject, c_int) -> c_int,
+    page_obj_create_new_rect: unsafe extern "C" fn(f32, f32, f32, f32) -> PageObject,
+    page_obj_create_new_path: unsafe extern "C" fn(f32, f32) -> PageObject,
+    path_move_to: unsafe extern "C" fn(PageObject, f32, f32) -> c_int,
+    path_line_to: unsafe extern "C" fn(PageObject, f32, f32) -> c_int,
+    path_close: unsafe extern "C" fn(PageObject) -> c_int,
+    path_set_draw_mode: unsafe extern "C" fn(PageObject, c_int, c_int) -> c_int,
+    page_obj_new_image_obj: unsafe extern "C" fn(Doc) -> PageObject,
+    image_obj_set_bitmap: unsafe extern "C" fn(*mut Page, c_int, PageObject, Bitmap) -> c_int,
+    image_obj_load_jpeg_file_inline: unsafe extern "C" fn(*mut Page, c_int, PageObject, *mut FileAccess) -> c_int,
+    image_obj_set_matrix: unsafe extern "C" fn(PageObject, f64, f64, f64, f64, f64, f64) -> c_int,
 }
 
 impl Api {
@@ -132,6 +166,32 @@ impl Api {
             render_page_bitmap: symbol!("FPDF_RenderPageBitmap"),
             save_as_copy: symbol!("FPDF_SaveAsCopy"),
             get_security_handler_revision: symbol!("FPDF_GetSecurityHandlerRevision"),
+            create_new_document: symbol!("FPDF_CreateNewDocument"),
+            page_new: symbol!("FPDFPage_New"),
+            page_generate_content: symbol!("FPDFPage_GenerateContent"),
+            page_insert_object: symbol!("FPDFPage_InsertObject"),
+            page_get_rotation: symbol!("FPDFPage_GetRotation"),
+            page_get_crop_box: symbol!("FPDFPage_GetCropBox"),
+            page_get_media_box: symbol!("FPDFPage_GetMediaBox"),
+            import_pages_by_index: symbol!("FPDF_ImportPagesByIndex"),
+            move_pages: symbol!("FPDF_MovePages"),
+                                    page_obj_transform: symbol!("FPDFPageObj_Transform"),
+            page_obj_destroy: symbol!("FPDFPageObj_Destroy"),
+            page_obj_set_fill_color: symbol!("FPDFPageObj_SetFillColor"),
+            page_obj_set_stroke_color: symbol!("FPDFPageObj_SetStrokeColor"),
+            page_obj_set_stroke_width: symbol!("FPDFPageObj_SetStrokeWidth"),
+            page_obj_set_line_cap: symbol!("FPDFPageObj_SetLineCap"),
+            page_obj_set_line_join: symbol!("FPDFPageObj_SetLineJoin"),
+            page_obj_create_new_rect: symbol!("FPDFPageObj_CreateNewRect"),
+            page_obj_create_new_path: symbol!("FPDFPageObj_CreateNewPath"),
+            path_move_to: symbol!("FPDFPath_MoveTo"),
+            path_line_to: symbol!("FPDFPath_LineTo"),
+            path_close: symbol!("FPDFPath_Close"),
+            path_set_draw_mode: symbol!("FPDFPath_SetDrawMode"),
+            page_obj_new_image_obj: symbol!("FPDFPageObj_NewImageObj"),
+            image_obj_set_bitmap: symbol!("FPDFImageObj_SetBitmap"),
+            image_obj_load_jpeg_file_inline: symbol!("FPDFImageObj_LoadJpegFileInline"),
+            image_obj_set_matrix: symbol!("FPDFImageObj_SetMatrix"),
             _library: library,
         };
         // SAFETY: called once, before any other pdfium function (only the worker thread calls it).
@@ -211,6 +271,8 @@ struct OpenDoc {
 struct State {
     api: Api,
     docs: HashMap<u64, OpenDoc>,
+    /// PDFs being exported (handles from the same counter as `docs`).
+    exports: HashMap<u64, Doc>,
     next_handle: u64,
 }
 
@@ -240,7 +302,7 @@ pub fn init(library_path: &str) -> PdfResult<()> {
                 }
             };
             let _ = ready_tx.send(Ok(()));
-            let mut state = State { api, docs: HashMap::new(), next_handle: 1 };
+            let mut state = State { api, docs: HashMap::new(), exports: HashMap::new(), next_handle: 1 };
             for job in rx {
                 job(&mut state);
             }
@@ -401,6 +463,304 @@ pub fn close(handle: u64) {
     });
 }
 
+
+// ============================================================
+// Export (see engine::pdf_export for what is drawn)
+// ============================================================
+
+/// Starts a new, empty PDF for an export; returns its handle.
+pub fn export_begin() -> PdfResult<u64> {
+    run(|state| {
+        let doc = unsafe { (state.api.create_new_document)() };
+        if doc.is_null() {
+            return other("creating a PDF failed");
+        }
+        let handle = state.next_handle;
+        state.next_handle += 1;
+        state.exports.insert(handle, doc);
+        Ok(handle)
+    })
+}
+
+/// One page of an export plan: page `pdf.1` of the open PDF `pdf.0`, or a blank page of
+/// `width` × `height` points.
+#[derive(Clone, Copy, Debug)]
+pub struct PlannedPage {
+    pub pdf: Option<(u64, u32)>,
+    pub width: f32,
+    pub height: f32,
+}
+
+/// Creates all pages of export `export` in the order of `plan`, before anything is drawn on them.
+///
+/// The pages of each PDF are imported in one call: pdfium copies the objects they share (fonts,
+/// images) only once per call, so importing page by page made the file several times larger and
+/// every page slower than the one before (369-page lecture: 79 MB, 72 s).
+pub fn export_plan(export: u64, plan: Vec<PlannedPage>) -> PdfResult<()> {
+    run(move |state| {
+        let api = &state.api;
+        let Some(&doc) = state.exports.get(&export) else {
+            return other(format!("no export {export}"));
+        };
+        // SAFETY: `doc` is an open export document; the source handles are open documents.
+        unsafe {
+            if (api.get_page_count)(doc) != 0 {
+                return other("the export already has pages");
+            }
+            // Position of each planned page in the document after importing (before reordering).
+            let mut position = vec![0 as c_int; plan.len()];
+            let mut sources: Vec<u64> = Vec::new();
+            for page in &plan {
+                if let Some((handle, _)) = page.pdf {
+                    if !sources.contains(&handle) {
+                        sources.push(handle);
+                    }
+                }
+            }
+            for handle in sources {
+                let Some(open) = state.docs.get(&handle) else {
+                    return other(format!("no open PDF {handle}"));
+                };
+                let wanted: Vec<usize> = (0..plan.len()).filter(|&i| plan[i].pdf.map(|p| p.0) == Some(handle)).collect();
+                let indices: Vec<c_int> = wanted.iter().map(|&i| plan[i].pdf.unwrap().1 as c_int).collect();
+                let start = (api.get_page_count)(doc);
+                if (api.import_pages_by_index)(doc, open.doc, indices.as_ptr(), indices.len() as c_ulong, start) == 0 {
+                    return other("copying the pages of the PDF failed");
+                }
+                for (k, &i) in wanted.iter().enumerate() {
+                    position[i] = start + k as c_int;
+                }
+            }
+            for (i, page) in plan.iter().enumerate() {
+                if page.pdf.is_some() {
+                    continue;
+                }
+                let index = (api.get_page_count)(doc);
+                let raw = (api.page_new)(doc, index, page.width as f64, page.height as f64);
+                if raw.is_null() {
+                    return other("adding a page failed");
+                }
+                (api.close_page)(raw);
+                position[i] = index;
+            }
+            if position.iter().enumerate().any(|(i, &p)| p != i as c_int)
+                && (api.move_pages)(doc, position.as_ptr(), position.len() as c_ulong, 0) == 0
+            {
+                return other("putting the pages in order failed");
+            }
+        }
+        Ok(())
+    })
+}
+
+/// Draws `page` onto page `index` of export `export` (created by [`export_plan`]). On a blank page
+/// the page colour comes first; on a page of an imported PDF the items are placed in the PDF
+/// page's own coordinates (its crop box and rotation), stretched like in the editor when the note
+/// page has another size.
+pub fn export_add_page(export: u64, index: u32, page: PreparedPage, from_pdf: bool) -> PdfResult<()> {
+    run(move |state| {
+        let api = &state.api;
+        let Some(&doc) = state.exports.get(&export) else {
+            return other(format!("no export {export}"));
+        };
+        // SAFETY: `doc` is an open export document; every object created here is inserted into
+        // the page (which then owns it) or destroyed.
+        unsafe {
+            let raw = (api.load_page)(doc, index as c_int);
+            if raw.is_null() {
+                return other(format!("page {} of the export is missing", index + 1));
+            }
+            let place = if from_pdf { pdf_page_placement(api, raw, &page) } else { None };
+            let mut result = fill_page(api, doc, raw, &page, place, !from_pdf);
+            if result.is_ok() && (api.page_generate_content)(raw) == 0 {
+                result = other("writing the page content failed");
+            }
+            (api.close_page)(raw);
+            result
+        }
+    })
+}
+
+/// The map from the exported page as shown (points, y up, `page.width` × `page.height`) into the
+/// coordinates of the PDF page `raw`. None: nothing to change.
+unsafe fn pdf_page_placement(api: &Api, raw: Page, page: &PreparedPage) -> Option<Matrix> {
+    unsafe {
+        let mut media = [0f32; 4];
+        (api.page_get_media_box)(raw, &mut media[0], &mut media[1], &mut media[2], &mut media[3]);
+        let mut crop = [0f32; 4];
+        if (api.page_get_crop_box)(raw, &mut crop[0], &mut crop[1], &mut crop[2], &mut crop[3]) == 0 {
+            crop = media;
+        }
+        if crop[2] <= crop[0] || crop[3] <= crop[1] {
+            return None;
+        }
+        let rotation = (api.page_get_rotation)(raw) * 90;
+        let place = invert(&pdf_page_matrix(crop, rotation, page.width, page.height))?;
+        (place != [1.0, 0.0, 0.0, 1.0, 0.0, 0.0]).then_some(place)
+    }
+}
+
+/// Writes export `export` to the file at `path` and closes it.
+pub fn export_save(export: u64, path: &str) -> PdfResult<()> {
+    let path = path.to_string();
+    run(move |state| {
+        let Some(doc) = state.exports.remove(&export) else {
+            return other(format!("no export {export}"));
+        };
+        let result = (|| {
+            let file = File::create(&path).map_err(|e| PdfFailure::Other(format!("{path}: {e}")))?;
+            let mut writer = FileSink { base: FileWrite { version: 1, write_block: write_block_file }, out: std::io::BufWriter::new(file), error: None };
+            // SAFETY: `writer` outlives the call; pdfium passes it back to `write_block_file`.
+            let ok = unsafe { (state.api.save_as_copy)(doc, &mut writer.base, 0) };
+            if let Some(e) = writer.error.take() {
+                return other(format!("{path}: {e}"));
+            }
+            if ok == 0 {
+                return other("saving the PDF failed");
+            }
+            use std::io::Write;
+            writer.out.flush().map_err(|e| PdfFailure::Other(format!("{path}: {e}")))?;
+            Ok(())
+        })();
+        unsafe { (state.api.close_document)(doc) };
+        result
+    })
+}
+
+/// Drops export `export` without writing it (unknown handles are ignored).
+pub fn export_discard(export: u64) {
+    let _ = run(move |state| {
+        if let Some(doc) = state.exports.remove(&export) {
+            unsafe { (state.api.close_document)(doc) };
+        }
+        Ok(())
+    });
+}
+
+/// [`FileWrite`] that writes to a file (pdfium hands back the pointer it was given).
+#[repr(C)]
+struct FileSink {
+    base: FileWrite,
+    out: std::io::BufWriter<File>,
+    error: Option<std::io::Error>,
+}
+
+extern "C" fn write_block_file(this: *mut FileWrite, data: *const c_void, size: c_ulong) -> c_int {
+    use std::io::Write;
+    // SAFETY: `this` is the `FileSink` passed to FPDF_SaveAsCopy; `data` holds `size` bytes.
+    let sink = unsafe { &mut *(this as *mut FileSink) };
+    let data = unsafe { std::slice::from_raw_parts(data as *const u8, size as usize) };
+    match sink.out.write_all(data) {
+        Ok(()) => 1,
+        Err(e) => {
+            sink.error.get_or_insert(e);
+            0
+        }
+    }
+}
+
+/// Bytes in memory, read by pdfium through [`FileAccess`] (JPEG images).
+#[allow(clippy::unnecessary_cast)] // c_ulong: see get_block
+extern "C" fn get_block_memory(param: *mut c_void, position: c_ulong, buf: *mut c_uchar, size: c_ulong) -> c_int {
+    // SAFETY: `param` is a `Vec<u8>` that lives during the call that reads it.
+    let data = unsafe { &*(param as *const Vec<u8>) };
+    let (position, size) = (position as usize, size as usize);
+    let Some(src) = position.checked_add(size).and_then(|end| data.get(position..end)) else {
+        return 0;
+    };
+    unsafe { std::slice::from_raw_parts_mut(buf, size) }.copy_from_slice(src);
+    1
+}
+
+fn channels(color: u32) -> (c_uint, c_uint, c_uint, c_uint) {
+    ((color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF, color >> 24)
+}
+
+/// Draws `page` onto `raw` of `doc`; every object goes through `place` (see
+/// [`pdf_page_placement`]). `color`: fill the page with the page colour first (blank pages).
+unsafe fn fill_page(api: &Api, doc: Doc, raw: Page, page: &PreparedPage, place: Option<Matrix>, color: bool) -> PdfResult<()> {
+    unsafe {
+        let insert = |object: PageObject| {
+            if let Some([a, b, c, d, e, f]) = place {
+                (api.page_obj_transform)(object, a, b, c, d, e, f);
+            }
+            (api.page_insert_object)(raw, object)
+        };
+        // The image functions take an array of pages (to refresh their caches).
+        let mut pages = [raw];
+        if color && page.color >> 24 != 0 && page.color != 0xFFFFFFFF {
+            let rect = (api.page_obj_create_new_rect)(0.0, 0.0, page.width, page.height);
+            let (r, g, b, a) = channels(page.color);
+            (api.page_obj_set_fill_color)(rect, r, g, b, a);
+            (api.path_set_draw_mode)(rect, FILL_WINDING, 0);
+            insert(rect);
+        }
+        for item in &page.items {
+            match item {
+                Item::Fill { color, triangles } => {
+                    let path = (api.page_obj_create_new_path)(triangles[0], triangles[1]);
+                    for t in triangles.chunks_exact(6) {
+                        (api.path_move_to)(path, t[0], t[1]);
+                        (api.path_line_to)(path, t[2], t[3]);
+                        (api.path_line_to)(path, t[4], t[5]);
+                        (api.path_close)(path);
+                    }
+                    let (r, g, b, a) = channels(*color);
+                    (api.page_obj_set_fill_color)(path, r, g, b, a);
+                    (api.path_set_draw_mode)(path, FILL_WINDING, 0);
+                    insert(path);
+                }
+                Item::Line { color, width, points } => {
+                    let path = (api.page_obj_create_new_path)(points[0], points[1]);
+                    for p in points.chunks_exact(2).skip(1) {
+                        (api.path_line_to)(path, p[0], p[1]);
+                    }
+                    let (r, g, b, a) = channels(*color);
+                    (api.page_obj_set_stroke_color)(path, r, g, b, a);
+                    (api.page_obj_set_stroke_width)(path, *width);
+                    (api.page_obj_set_line_cap)(path, LINE_CAP_ROUND);
+                    (api.page_obj_set_line_join)(path, LINE_JOIN_ROUND);
+                    (api.path_set_draw_mode)(path, FILL_NONE, 1);
+                    insert(path);
+                }
+                Item::Image { data, matrix } => {
+                    let image = (api.page_obj_new_image_obj)(doc);
+                    let loaded = match data {
+                        ImageData::Jpeg(bytes) => {
+                            let mut access = FileAccess {
+                                file_len: bytes.len() as c_ulong,
+                                get_block: get_block_memory,
+                                param: bytes as *const Vec<u8> as *mut c_void,
+                            };
+                            (api.image_obj_load_jpeg_file_inline)(pages.as_mut_ptr(), 1, image, &mut access) != 0
+                        }
+                        ImageData::Rgba { pixels, width, height } => {
+                            let mut bgra = pixels.clone();
+                            for p in bgra.chunks_exact_mut(4) {
+                                p.swap(0, 2);
+                            }
+                            let bitmap = (api.bitmap_create_ex)(*width as c_int, *height as c_int, BITMAP_BGRA, bgra.as_mut_ptr() as *mut c_void, (*width * 4) as c_int);
+                            let ok = !bitmap.is_null() && (api.image_obj_set_bitmap)(pages.as_mut_ptr(), 1, image, bitmap) != 0;
+                            if !bitmap.is_null() {
+                                (api.bitmap_destroy)(bitmap);
+                            }
+                            ok
+                        }
+                    };
+                    if !loaded {
+                        (api.page_obj_destroy)(image);
+                        return other("an image could not be added");
+                    }
+                    let [a, b, c, d, e, f] = *matrix;
+                    (api.image_obj_set_matrix)(image, a, b, c, d, e, f);
+                    insert(image);
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     //! Need the Linux pdfium from `tool/fetch_pdfium.sh`; skipped (passing) without it.
@@ -414,11 +774,16 @@ mod tests {
 
     /// A one-page PDF (200 × 100 pt) with a black 100 × 50 rectangle in its lower left quarter.
     pub(crate) fn sample_pdf() -> Vec<u8> {
+        sample_pdf_with("")
+    }
+
+    /// [`sample_pdf`] with extra entries in the page dictionary (e.g. `/Rotate 90`).
+    pub(crate) fn sample_pdf_with(page_entries: &str) -> Vec<u8> {
         let content = "0 0 0 rg 0 0 100 50 re f";
         let objects = [
             "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_string(),
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R >>".to_string(),
+            format!("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R {page_entries}>>"),
             format!("<< /Length {} >>\nstream\n{content}\nendstream", content.len()),
         ];
         let mut pdf = b"%PDF-1.4\n".to_vec();
@@ -472,6 +837,134 @@ mod tests {
         close(opened.handle);
         assert!(render(opened.handle, 0, 200, 100, 0, 0, 10, 10).is_err(), "closed");
         std::fs::remove_file(&path).unwrap();
+    }
+
+    fn temp(name: &str) -> std::path::PathBuf {
+        std::env::temp_dir().join(format!("fn_pdf_{name}_{}.pdf", std::process::id()))
+    }
+
+    fn open_file(path: &std::path::Path) -> OpenedPdf {
+        let length = std::fs::metadata(path).unwrap().len();
+        open(path.to_str().unwrap(), 0, length, None).unwrap()
+    }
+
+    fn pixel(pixels: &[u8], width: usize, x: usize, y: usize) -> [u8; 4] {
+        pixels[(y * width + x) * 4..(y * width + x) * 4 + 4].try_into().unwrap()
+    }
+
+    #[test]
+    fn exports_pdf_pages_strokes_and_images() {
+        use crate::engine::pdf_export::{PT_PER_MM, Item, ImageData, Matrix, PreparedPage};
+        let Some(lib) = library() else { return };
+        init(&lib).unwrap();
+        let plain_path = temp("export_src");
+        let rotated_path = temp("export_src_rotated");
+        std::fs::write(&plain_path, sample_pdf()).unwrap();
+        std::fs::write(&rotated_path, sample_pdf_with("/Rotate 90 ")).unwrap();
+        let plain = open_file(&plain_path);
+        let rotated = open_file(&rotated_path);
+        assert_eq!(rotated.page_sizes, vec![(100.0, 200.0)], "shown rotated");
+
+        let export = export_begin().unwrap();
+        let page = |w: f32, h: f32, items: Vec<Item>| PreparedPage { width: w, height: h, color: 0xFFFFFFFF, items };
+        // 1: the PDF page as it is. 2: the rotated one (shown 100 × 200 pt).
+        let planned = |pdf: Option<(u64, u32)>, width: f32, height: f32| PlannedPage { pdf, width, height };
+        // The blank page is planned between the two PDF pages: the order must come out right.
+        export_plan(export, vec![
+            planned(Some((plain.handle, 0)), 200.0, 100.0),
+            planned(None, 200.0, 100.0),
+            planned(Some((rotated.handle, 0)), 100.0, 200.0),
+        ]).unwrap();
+        assert!(export_plan(export, vec![planned(None, 10.0, 10.0)]).is_err(), "planned once");
+        // A red line drawn on the rotated PDF page, across its shown middle (y = 100 of 200).
+        export_add_page(export, 2, page(100.0, 200.0, vec![Item::Line { color: 0xFFFF0000, width: 2.0, points: vec![0.0, 100.0, 100.0, 100.0] }]), true).unwrap();
+        // 3: a red line across the middle, a see-through yellow square, a green picture, a JPEG.
+        let square: Matrix = [20.0, 0.0, 0.0, 20.0, 150.0, 10.0];
+        let jpeg = render_jpeg(plain.handle, 0, 40, 20, 90).unwrap();
+        export_add_page(export, 1, PreparedPage {
+            width: 200.0,
+            height: 100.0,
+            color: 0xFFFFFFFF,
+            items: vec![
+                Item::Line { color: 0xFFFF0000, width: 4.0, points: vec![0.0, 50.0, 200.0, 50.0] },
+                Item::Fill { color: 0x80FFFF00, triangles: vec![10.0, 70.0, 40.0, 70.0, 40.0, 95.0, 10.0, 70.0, 40.0, 95.0, 10.0, 95.0] },
+                Item::Image { data: ImageData::Rgba { pixels: [0u8, 200, 0, 255].repeat(4), width: 2, height: 2 }, matrix: square },
+                Item::Image { data: ImageData::Jpeg(jpeg), matrix: [40.0, 0.0, 0.0, 20.0, 100.0, 70.0] },
+            ],
+        }, false).unwrap();
+        let out = temp("export_out");
+        export_save(export, out.to_str().unwrap()).unwrap();
+        assert!(export_add_page(export, 0, page(10.0, 10.0, vec![]), false).is_err(), "saved exports are closed");
+
+        let result = open_file(&out);
+        assert_eq!(result.page_sizes, vec![(200.0, 100.0), (200.0, 100.0), (100.0, 200.0)]);
+
+        // Page 1 shows the PDF page like the original.
+        let px = render(result.handle, 0, 200, 100, 0, 0, 200, 100).unwrap();
+        assert_eq!(pixel(&px, 200, 10, 90), [0, 0, 0, 255]);
+        assert_eq!(pixel(&px, 200, 150, 20), [255, 255, 255, 255]);
+
+        // Page 2 looks like pdfium's own rendering of the rotated page.
+        let ours = render(result.handle, 2, 100, 200, 0, 0, 100, 200).unwrap();
+        let original = render(rotated.handle, 0, 100, 200, 0, 0, 100, 200).unwrap();
+        for (x, y) in [(20, 50), (80, 150), (45, 95), (55, 120), (5, 195), (95, 5)] {
+            assert_eq!(pixel(&ours, 100, x, y), pixel(&original, 100, x, y), "at {x}, {y}");
+        }
+        assert_eq!(pixel(&ours, 100, 20, 50), [0, 0, 0, 255], "the rectangle is shown top left");
+        assert_eq!(pixel(&ours, 100, 80, 100), [255, 0, 0, 255], "the line drawn on it lies where it is shown");
+
+        // The blank page in the middle (rendered 1 px per pt, y down).
+        let px = render(result.handle, 1, 200, 100, 0, 0, 200, 100).unwrap();
+        assert_eq!(pixel(&px, 200, 100, 50), [255, 0, 0, 255], "red line");
+        let marker = pixel(&px, 200, 25, 17);
+        assert!(marker[0] > 240 && marker[2] > 100 && marker[2] < 160, "half see-through yellow: {marker:?}");
+        let green = pixel(&px, 200, 160, 80);
+        assert!(green[1] > 180 && green[0] < 40, "green picture: {green:?}");
+        assert_eq!(pixel(&px, 200, 105, 25), [0, 0, 0, 255], "the JPEG's black part");
+        let _ = PT_PER_MM;
+
+        for handle in [plain.handle, rotated.handle, result.handle] {
+            close(handle);
+        }
+        for path in [plain_path, rotated_path, out] {
+            std::fs::remove_file(path).unwrap();
+        }
+    }
+
+    #[test]
+    fn exported_pdf_pages_look_like_the_original_in_every_rotation_and_crop() {
+        use crate::engine::pdf_export::PreparedPage;
+        let Some(lib) = library() else { return };
+        init(&lib).unwrap();
+        let variants = ["", "/Rotate 90 ", "/Rotate 180 ", "/Rotate 270 ", "/CropBox [20 10 180 90] ", "/Rotate 90 /CropBox [20 10 180 90] "];
+        for (i, entries) in variants.iter().enumerate() {
+            let src_path = temp(&format!("variant{i}"));
+            std::fs::write(&src_path, sample_pdf_with(entries)).unwrap();
+            let src = open_file(&src_path);
+            let (w, h) = src.page_sizes[0];
+            let export = export_begin().unwrap();
+            export_plan(export, vec![PlannedPage { pdf: Some((src.handle, 0)), width: w, height: h }]).unwrap();
+            // A black dot drawn in the shown top right corner must land there on the PDF page too.
+            let dot = Item::Line { color: 0xFF000000, width: 6.0, points: vec![w - 8.0, h - 8.0, w - 7.0, h - 8.0] };
+            export_add_page(export, 0, PreparedPage { width: w, height: h, color: 0xFFFFFFFF, items: vec![dot] }, true).unwrap();
+            let out = temp(&format!("variant{i}_out"));
+            export_save(export, out.to_str().unwrap()).unwrap();
+            let result = open_file(&out);
+            assert_eq!(result.page_sizes, src.page_sizes, "{entries}");
+            let (pw, ph) = (w as u32, h as u32);
+            let ours = render(result.handle, 0, pw, ph, 0, 0, pw, ph).unwrap();
+            let original = render(src.handle, 0, pw, ph, 0, 0, pw, ph).unwrap();
+            // Same picture, apart from anti-aliasing at the rectangle's edges.
+            assert!(pixel(&ours, pw as usize, pw as usize - 8, 8)[0] < 100, "{entries}: the dot top right");
+            let differing = ours.chunks(4).zip(original.chunks(4)).filter(|(a, b)| (a[0] as i32 - b[0] as i32).abs() > 40).count();
+            let black = original.chunks(4).filter(|p| p[0] < 128).count();
+            assert!(black > 500, "{entries}: the rectangle is visible ({black} px)");
+            assert!(differing < (pw + ph) as usize + 60, "{entries}: {differing} pixels differ");
+            close(src.handle);
+            close(result.handle);
+            std::fs::remove_file(src_path).unwrap();
+            std::fs::remove_file(out).unwrap();
+        }
     }
 
     #[test]

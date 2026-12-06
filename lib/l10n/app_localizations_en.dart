@@ -975,4 +975,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get page_grid_hint => 'Tap a page to go there. Hold and drag to move it.';
+
+  @override
+  String get export_pdf => 'Export as PDF';
+
+  @override
+  String exporting_pdf(int done, int total) {
+    return 'Exporting page $done of $total';
+  }
+
+  @override
+  String pdf_exported_to(String path) {
+    return 'PDF exported to: $path';
+  }
 }

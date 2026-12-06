@@ -27,10 +27,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool dco_decode_bool(dynamic raw);
 
   @protected
+  ExportPage dco_decode_box_autoadd_export_page(dynamic raw);
+
+  @protected
+  PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
+
+  @protected
   MeshPageData dco_decode_box_autoadd_mesh_page_data(dynamic raw);
 
   @protected
   MeshStroke dco_decode_box_autoadd_mesh_stroke(dynamic raw);
+
+  @protected
+  ExportImage dco_decode_export_image(dynamic raw);
+
+  @protected
+  ExportPage dco_decode_export_page(dynamic raw);
+
+  @protected
+  ExportPlanPage dco_decode_export_plan_page(dynamic raw);
 
   @protected
   double dco_decode_f_32(dynamic raw);
@@ -40,6 +55,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64 dco_decode_i_64(dynamic raw);
+
+  @protected
+  List<ExportImage> dco_decode_list_export_image(dynamic raw);
+
+  @protected
+  List<ExportPlanPage> dco_decode_list_export_plan_page(dynamic raw);
 
   @protected
   List<MeshChunk> dco_decode_list_mesh_chunk(dynamic raw);
@@ -78,6 +99,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? dco_decode_opt_String(dynamic raw);
 
   @protected
+  PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
+
+  @protected
   MeshPageData? dco_decode_opt_box_autoadd_mesh_page_data(dynamic raw);
 
   @protected
@@ -108,12 +132,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
+  ExportPage sse_decode_box_autoadd_export_page(SseDeserializer deserializer);
+
+  @protected
+  PlatformInt64 sse_decode_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
   MeshPageData sse_decode_box_autoadd_mesh_page_data(
     SseDeserializer deserializer,
   );
 
   @protected
   MeshStroke sse_decode_box_autoadd_mesh_stroke(SseDeserializer deserializer);
+
+  @protected
+  ExportImage sse_decode_export_image(SseDeserializer deserializer);
+
+  @protected
+  ExportPage sse_decode_export_page(SseDeserializer deserializer);
+
+  @protected
+  ExportPlanPage sse_decode_export_plan_page(SseDeserializer deserializer);
 
   @protected
   double sse_decode_f_32(SseDeserializer deserializer);
@@ -123,6 +162,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
+
+  @protected
+  List<ExportImage> sse_decode_list_export_image(SseDeserializer deserializer);
+
+  @protected
+  List<ExportPlanPage> sse_decode_list_export_plan_page(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<MeshChunk> sse_decode_list_mesh_chunk(SseDeserializer deserializer);
@@ -161,6 +208,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String? sse_decode_opt_String(SseDeserializer deserializer);
 
   @protected
+  PlatformInt64? sse_decode_opt_box_autoadd_i_64(SseDeserializer deserializer);
+
+  @protected
   MeshPageData? sse_decode_opt_box_autoadd_mesh_page_data(
     SseDeserializer deserializer,
   );
@@ -193,6 +243,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_export_page(
+    ExportPage self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_i_64(
+    PlatformInt64 self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_mesh_page_data(
     MeshPageData self,
     SseSerializer serializer,
@@ -205,6 +267,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_export_image(ExportImage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_export_page(ExportPage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_export_plan_page(
+    ExportPlanPage self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_f_32(double self, SseSerializer serializer);
 
   @protected
@@ -212,6 +286,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_export_image(
+    List<ExportImage> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_export_plan_page(
+    List<ExportPlanPage> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_mesh_chunk(
@@ -272,6 +358,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_i_64(
+    PlatformInt64? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_mesh_page_data(

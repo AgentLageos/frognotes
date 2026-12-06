@@ -975,4 +975,17 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get page_grid_hint => 'Tippen springt zur Seite. Halten und ziehen verschiebt sie.';
+
+  @override
+  String get export_pdf => 'Als PDF exportieren';
+
+  @override
+  String exporting_pdf(int done, int total) {
+    return 'Exportiere Seite $done von $total';
+  }
+
+  @override
+  String pdf_exported_to(String path) {
+    return 'PDF exportiert nach: $path';
+  }
 }

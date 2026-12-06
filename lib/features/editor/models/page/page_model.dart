@@ -313,6 +313,33 @@ class PageModel {
   static Future<PageModel> decode(Uint8List bytes, Future<Uint8List?> Function(int blockID) readImage) =>
       withImages(decodeWithoutImages(bytes), readImage);
 
+  /// Size and PDF page of a page encoded by [encode], without decoding its strokes (they are
+  /// skipped by their lengths). Used to plan a PDF export before the pages are drawn.
+  static ({double width, double height, PdfBackground? pdfBackground}) peekLayout(Uint8List bytes) {
+    final data = ByteData.sublistView(bytes);
+    var offset = 8; // page ID
+    final width = data.getFloat64(offset, Endian.little);
+    final height = data.getFloat64(offset + 8, Endian.little);
+    offset += 16 + 4; // sizes, colour
+    for (var lists = 0; lists < 2; lists++) {
+      final count = data.getUint32(offset, Endian.little); // vertical, then horizontal spaces
+      offset += 4 + 8 * count;
+    }
+    for (var lists = 0; lists < 2; lists++) {
+      final count = data.getUint32(offset, Endian.little); // strokes, then background strokes
+      offset += 4;
+      for (var i = 0; i < count; i++) {
+        offset += 8 + data.getUint64(offset, Endian.little);
+      }
+    }
+    offset += 4 + data.getUint32(offset, Endian.little) * ImageModel.encodedLength;
+    PdfBackground? pdfBackground;
+    if (data.getUint8(offset) == 2) {
+      pdfBackground = PdfBackground(blockID: data.getUint64(offset + 1, Endian.little), pageIndex: data.getUint32(offset + 9, Endian.little));
+    }
+    return (width: width, height: height, pdfBackground: pdfBackground);
+  }
+
   /// Decodes bytes produced by [encode] except the images, which need the UI isolate
   /// (`instantiateImageCodec`). Plain Dart, so it can run in a background isolate (R9-07). The
   /// page comes without images; their encoded records are returned for [withImages]. The strokes'

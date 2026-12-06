@@ -4,8 +4,10 @@
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
 import '../frb_generated.dart';
+import 'mesh.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
+// These functions are ignored because they are not marked as `pub`: `placed`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `fmt`, `from`
 
 /// Loads pdfium from `library_path` (once; later calls do nothing).
@@ -74,6 +76,183 @@ Future<Uint8List> pdfSaveDecrypted({required PlatformInt64 handle}) =>
 
 Future<void> pdfClose({required PlatformInt64 handle}) =>
     RustLib.instance.api.crateApiPdfPdfClose(handle: handle);
+
+/// Starts an export to PDF; returns its handle for [`pdf_export_plan`] and
+/// [`pdf_export_add_page`].
+Future<PlatformInt64> pdfExportBegin() =>
+    RustLib.instance.api.crateApiPdfPdfExportBegin();
+
+/// Creates all pages of the export, in this order (pages of the same PDF are copied in one go, so
+/// what they share is stored once). Called once, before [`pdf_export_add_page`].
+Future<void> pdfExportPlan({
+  required PlatformInt64 export_,
+  required List<ExportPlanPage> pages,
+}) => RustLib.instance.api.crateApiPdfPdfExportPlan(
+  export_: export_,
+  pages: pages,
+);
+
+/// Draws `page` onto page `index` (0-based) of the export. The geometry is built on the calling
+/// (frb worker) thread, the PDF objects on the pdfium thread.
+Future<void> pdfExportAddPage({
+  required PlatformInt64 export_,
+  required int index,
+  required ExportPage page,
+}) => RustLib.instance.api.crateApiPdfPdfExportAddPage(
+  export_: export_,
+  index: index,
+  page: page,
+);
+
+/// Writes the export to the file at `path` and ends it.
+Future<void> pdfExportSave({
+  required PlatformInt64 export_,
+  required String path,
+}) =>
+    RustLib.instance.api.crateApiPdfPdfExportSave(export_: export_, path: path);
+
+/// Ends the export without writing it.
+Future<void> pdfExportDiscard({required PlatformInt64 export_}) =>
+    RustLib.instance.api.crateApiPdfPdfExportDiscard(export_: export_);
+
+/// A picture on an exported page: a JPEG file (`jpeg`) or unpremultiplied RGBA pixels of
+/// `pixel_width` × `pixel_height`, placed in the rectangle `x`, `y`, `width` × `height` (mm, y down)
+/// and turned about its centre by `rotation` radians (clockwise on screen).
+class ExportImage {
+  final bool jpeg;
+  final Uint8List data;
+  final int pixelWidth;
+  final int pixelHeight;
+  final double x;
+  final double y;
+  final double width;
+  final double height;
+  final double rotation;
+
+  const ExportImage({
+    required this.jpeg,
+    required this.data,
+    required this.pixelWidth,
+    required this.pixelHeight,
+    required this.x,
+    required this.y,
+    required this.width,
+    required this.height,
+    required this.rotation,
+  });
+
+  @override
+  int get hashCode =>
+      jpeg.hashCode ^
+      data.hashCode ^
+      pixelWidth.hashCode ^
+      pixelHeight.hashCode ^
+      x.hashCode ^
+      y.hashCode ^
+      width.hashCode ^
+      height.hashCode ^
+      rotation.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ExportImage &&
+          runtimeType == other.runtimeType &&
+          jpeg == other.jpeg &&
+          data == other.data &&
+          pixelWidth == other.pixelWidth &&
+          pixelHeight == other.pixelHeight &&
+          x == other.x &&
+          y == other.y &&
+          width == other.width &&
+          height == other.height &&
+          rotation == other.rotation;
+}
+
+/// What is drawn on a page of the export (mm). Strokes carry the colours they are drawn with
+/// (markers and pencil with their opacity).
+class ExportPage {
+  final double width;
+  final double height;
+
+  /// 0xAARRGGBB; used on blank pages (pages of an imported PDF show the PDF).
+  final int color;
+
+  /// The page comes from an imported PDF (see [`ExportPlanPage`]).
+  final bool fromPdf;
+  final List<MeshStroke> background;
+  final List<ExportImage> images;
+
+  /// Text boxes as pictures, drawn between the markers and the ink.
+  final List<ExportImage> texts;
+  final List<MeshStroke> strokes;
+
+  const ExportPage({
+    required this.width,
+    required this.height,
+    required this.color,
+    required this.fromPdf,
+    required this.background,
+    required this.images,
+    required this.texts,
+    required this.strokes,
+  });
+
+  @override
+  int get hashCode =>
+      width.hashCode ^
+      height.hashCode ^
+      color.hashCode ^
+      fromPdf.hashCode ^
+      background.hashCode ^
+      images.hashCode ^
+      texts.hashCode ^
+      strokes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ExportPage &&
+          runtimeType == other.runtimeType &&
+          width == other.width &&
+          height == other.height &&
+          color == other.color &&
+          fromPdf == other.fromPdf &&
+          background == other.background &&
+          images == other.images &&
+          texts == other.texts &&
+          strokes == other.strokes;
+}
+
+/// Where a page of the export comes from (mm): page `pdf_page` of the open PDF `pdf_handle`
+/// (an imported PDF), or a blank page of `width` × `height`.
+class ExportPlanPage {
+  final PlatformInt64? pdfHandle;
+  final int pdfPage;
+  final double width;
+  final double height;
+
+  const ExportPlanPage({
+    this.pdfHandle,
+    required this.pdfPage,
+    required this.width,
+    required this.height,
+  });
+
+  @override
+  int get hashCode =>
+      pdfHandle.hashCode ^ pdfPage.hashCode ^ width.hashCode ^ height.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ExportPlanPage &&
+          runtimeType == other.runtimeType &&
+          pdfHandle == other.pdfHandle &&
+          pdfPage == other.pdfPage &&
+          width == other.width &&
+          height == other.height;
+}
 
 /// Error of a PDF call. `password`: the PDF is encrypted and the password is missing or wrong.
 class PdfError implements FrbException {
