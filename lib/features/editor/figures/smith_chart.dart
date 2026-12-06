@@ -83,9 +83,13 @@ class SmithChartFigure extends FigureKind {
     final outer = outerOf();
     final radius = chartOf();
     if (radius <= 0) return const FigureDrawing([], []);
-    final blockHeight = 2 * (outer + 0.5) + (scales ? _scalesGap + _scalesHeight : 0);
+    // The chart is as wide as the box; height left below it makes the scales larger (up to 2×).
+    final spare = size.height - 2 * (outer + 0.5) - (scales ? _scalesGap + _scalesHeight : 0);
+    final scalesFactor = scales ? (1 + spare / _scalesHeight).clamp(1.0, 2.0) : 1.0;
+    final blockHeight = 2 * (outer + 0.5) + (scales ? _scalesGap + _scalesHeight * scalesFactor : 0);
     final center = Offset(size.width / 2, (size.height - blockHeight) / 2 + outer + 0.5);
-    return _SmithDrawing(center, radius, p.b('inverted', false), labels).build(rings: rings, scales: scales, scalesTop: center.dy + outer + _scalesGap);
+    return _SmithDrawing(center, radius, p.b('inverted', false), labels)
+        .build(rings: rings, scales: scales, scalesTop: center.dy + outer + _scalesGap, scalesFactor: scalesFactor);
   }
 }
 
@@ -108,11 +112,11 @@ class _SmithDrawing {
     return ((a * a - 1 + b * b) / d, 2 * b / d);
   }
 
-  FigureDrawing build({required bool rings, required bool scales, required double scalesTop}) {
+  FigureDrawing build({required bool rings, required bool scales, required double scalesTop, double scalesFactor = 1}) {
     _grid();
     if (labels) _gridLabels();
     if (rings) _rings();
-    if (scales) _scales(scalesTop);
+    if (scales) _scales(scalesTop, scalesFactor);
     return FigureDrawing(lines, texts);
   }
 
@@ -321,12 +325,13 @@ class _SmithDrawing {
 
   // ----------------------------------------------------------------------------------- scales
 
-  void _scales(double top) {
-    const rowHeight = 6.2;
-    const size = 1.2;
+  /// The scales below the chart, [f] times the normal size (rows, ticks and text).
+  void _scales(double top, double f) {
+    final rowHeight = 6.2 * f;
+    final size = 1.2 * f;
     final cx = center.dx;
     if (labels) {
-      texts.add(FigureLabel(Offset(cx, top), 'RADIALLY SCALED PARAMETERS', const Offset(0, -1), 0, 1.5));
+      texts.add(FigureLabel(Offset(cx, top), 'RADIALLY SCALED PARAMETERS', const Offset(0, -1), 0, 1.5 * f));
     }
     double swr(double s) => s.isInfinite ? 1 : (s - 1) / (s + 1);
     final rows = <(_Scale, _Scale)>[
@@ -362,9 +367,9 @@ class _SmithDrawing {
       ),
     ];
     for (var i = 0; i < rows.length; i++) {
-      final y = top + 2.5 + i * rowHeight + 2.6;
+      final y = top + (2.5 + 2.6) * f + i * rowHeight;
       lines.add(FigureLine([Offset(cx - radius, y), Offset(cx + radius, y)], FigureLineWeight.major));
-      lines.add(FigureLine([Offset(cx, y - 1.4), Offset(cx, y + 0.6)], FigureLineWeight.axis));
+      lines.add(FigureLine([Offset(cx, y - 1.4 * f), Offset(cx, y + 0.6 * f)], FigureLineWeight.axis));
       final (left, right) = rows[i];
       for (final (scale, side) in [(left, -1.0), (right, 1.0)]) {
         Offset place(double rho) => Offset(cx + side * rho.clamp(0, 1) * radius, y);
@@ -372,27 +377,27 @@ class _SmithDrawing {
           final rho = scale.rho(v);
           if (rho.isNaN || rho < 0 || rho > 1) continue;
           final p = place(rho);
-          lines.add(FigureLine([p, p - const Offset(0, 0.5)], FigureLineWeight.major));
+          lines.add(FigureLine([p, p - Offset(0, 0.5 * f)], FigureLineWeight.major));
         }
         double? lastX;
         for (final v in scale.labels) {
           final rho = scale.rho(v);
           if (rho.isNaN || rho < 0.005 || rho > 1 + 1e-9) continue;
           final p = place(rho);
-          lines.add(FigureLine([p, p - const Offset(0, 0.9)], FigureLineWeight.major));
+          lines.add(FigureLine([p, p - Offset(0, 0.9 * f)], FigureLineWeight.major));
           if (!labels) continue;
           final text = v.isInfinite ? '∞' : formatFigureNumber(v);
           final width = textWidth(text, size);
-          if (lastX != null && (p.dx - lastX).abs() < width + 0.5) continue;
+          if (lastX != null && (p.dx - lastX).abs() < width + 0.5 * f) continue;
           lastX = p.dx;
-          texts.add(FigureLabel(p - const Offset(0, 1.1), text, const Offset(0, 1), 0, size));
+          texts.add(FigureLabel(p - Offset(0, 1.1 * f), text, const Offset(0, 1), 0, size));
         }
         if (labels) {
-          texts.add(FigureLabel(Offset(cx + side * radius, y + 0.5), scale.name, Offset(side, -1), 0, size));
+          texts.add(FigureLabel(Offset(cx + side * radius, y + 0.5 * f), scale.name, Offset(side, -1), 0, size));
         }
       }
     }
-    if (labels) texts.add(FigureLabel(Offset(cx, top + 2.5 + rows.length * rowHeight + 0.3), 'CENTER', const Offset(0, -1), 0, size));
+    if (labels) texts.add(FigureLabel(Offset(cx, top + 2.5 * f + rows.length * rowHeight + 0.3 * f), 'CENTER', const Offset(0, -1), 0, size));
   }
 }
 

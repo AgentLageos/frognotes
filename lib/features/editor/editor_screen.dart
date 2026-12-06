@@ -227,7 +227,7 @@ class _EditorState extends ConsumerState<Editor> with WidgetsBindingObserver {
   }
 
   /// Inserts a page with the diagram of [template] after the current page and shows it. The
-  /// diagram fills the page (with a margin), square if its kind keeps an aspect, and is fixed.
+  /// diagram fills the page (with a 5 mm margin), square if its kind keeps an aspect, and is fixed.
   Future<void> _insertDiagramPage(DiagramTemplate template, DiagramTool tool) async {
     final current = ref.read(documentProvider(docID)).currentPageID;
     if (current == null) return;
@@ -239,7 +239,7 @@ class _EditorState extends ConsumerState<Editor> with WidgetsBindingObserver {
         r = Rect.fromCenter(center: area.center, width: min(area.width, area.height * aspect), height: min(area.height, area.width / aspect));
       }
       return FigureModel(kind: template.kind, position: r.topLeft, width: r.width, height: r.height, params: params, fixed: true);
-    });
+    }, margin: 5);
     if (index >= 0 && mounted) _goToPage(index, 0);
   }
 

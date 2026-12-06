@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -135,6 +136,17 @@ void main() {
       final page = const SmithChartFigure().draw(const Size(186, 273), {'labels': true});
       expect(page.lines.length, greaterThan(large.lines.length + 500));
       expect(page.labels.length, greaterThan(200));
+    });
+
+    test('Smith chart on a page: as wide as the page, the scales grow into the height left', () {
+      const size = Size(200, 287);      //A4 with 5 mm margins
+      final drawing = const SmithChartFigure().draw(size, {'labels': false});
+      final points = [for (final l in drawing.lines) ...l.points];
+      final left = points.map((p) => p.dx).reduce(math.min), right = points.map((p) => p.dx).reduce(math.max);
+      final top = points.map((p) => p.dy).reduce(math.min), bottom = points.map((p) => p.dy).reduce(math.max);
+      expect(right - left, greaterThan(198));
+      expect(bottom - top, greaterThan(250), reason: 'chart and enlarged scales');
+      expect(bottom, lessThanOrEqualTo(size.height));
     });
 
     test('number formats', () {
