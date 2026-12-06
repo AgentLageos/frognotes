@@ -25,6 +25,7 @@ Replaces `TODO.txt`, `NEEDS_FIX.txt` and `PLANNED_FEATURES.txt` (merged 2026-12-
   tools are only partly finished; see the roadmap for what is missing in each.
 - **R11-01**: mesh renderer is the default, but the full check of all tools on the tablet and
   on Linux has not been done yet. Expect it to turn up more issues here.
+- The classic Dart renderer (fallback) draws dotted backgrounds and dashed lines as solid lines.
 
 ### Page grid
 - Tiles have a fixed portrait shape: landscape pages (slides) leave a large empty area in each
@@ -45,20 +46,20 @@ Replaces `TODO.txt`, `NEEDS_FIX.txt` and `PLANNED_FEATURES.txt` (merged 2026-12-
 ## Todo
 
 ### Features (in the order from the feature benchmark)
-Page grid, PDF export and reopening the tabs of the last run are done (2026-12-06); follow-ups:
+Page grid, PDF export, reopening the tabs of the last run, dotted page backgrounds (squared was
+there already) and the undo steps setting are done (2026-12-06); follow-ups:
 - Page grid: move pages between documents, bookmarks, outline.
 - PDF export: export from the file manager (without opening the note), export as images, text
   boxes as real PDF text (embedded fonts).
+- Page backgrounds: Cornell, planners and templates from any PDF.
 
-1. Grid and dotted page backgrounds; later Cornell, planners and templates from any PDF.
-2. Setting for how many undo steps are kept.
-3. Text boxes: fonts, bold/italic, alignment, a handle to resize the box while typing.
-4. **R3-07**: text selection, links and search in imported PDFs.
-5. File manager: favourites or recent documents, search across documents.
-6. Writing aids: zoom window, tape tool, stickers, cut/paste between pages and documents.
-7. **R9-05**: motion prediction (about one frame ahead) with a setting to turn it off.
-8. Document covers, landscape / infinite pages, horizontal scrolling.
-9. Highlighter (pick and measure the transparency technique first).
+1. Text boxes: fonts, bold/italic, alignment, a handle to resize the box while typing.
+2. **R3-07**: text selection, links and search in imported PDFs.
+3. File manager: favourites or recent documents, search across documents.
+4. Writing aids: zoom window, tape tool, stickers, cut/paste between pages and documents.
+5. **R9-05**: motion prediction (about one frame ahead) with a setting to turn it off.
+6. Document covers, landscape / infinite pages, horizontal scrolling.
+7. Highlighter (pick and measure the transparency technique first).
 
 ### Cleanup and project
 - **R11-03**: clean up the old Dart renderer as a maintained fallback.

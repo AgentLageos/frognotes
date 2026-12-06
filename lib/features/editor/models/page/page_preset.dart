@@ -8,7 +8,10 @@ import 'page_model.dart';
 enum PageLines {
   none,
   ruled,
-  squared;
+  squared,
+
+  /// A dot where the lines of [squared] would cross.
+  dotted;
 
   static PageLines fromName(String? name) =>
       PageLines.values.firstWhere((l) => l.name == name, orElse: () => PageLines.none);
@@ -69,9 +72,10 @@ class PagePreset {
   final Color pageColor;
   final PageLines lines;
 
-  /// Line distance in mm (ruled: between lines, squared: square size).
+  /// Line distance in mm (ruled: between lines, squared: square size, dotted: between dots).
   final double spacing;
   final Color lineColor;
+  /// Line width in mm (dotted: the dots' diameter).
   final double lineWidth;
   final bool builtIn;
 
@@ -106,7 +110,7 @@ class PagePreset {
   PagePreset duplicate(String newName) => copyWith(id: 'custom_${IdGenerator.next()}', name: newName, builtIn: false);
 
   List<double> get _horizontalSpaces => lines == PageLines.none ? const [] : [spacing];
-  List<double> get _verticalSpaces => lines == PageLines.squared ? [spacing] : const [];
+  List<double> get _verticalSpaces => lines == PageLines.squared || lines == PageLines.dotted ? [spacing] : const [];
 
   /// [page] with this preset's size, color and background lines (its content stays).
   PageModel applyTo(PageModel page) => page
@@ -117,7 +121,7 @@ class PagePreset {
         horizontalSpaces: _horizontalSpaces,
         verticalSpaces: _verticalSpaces,
       )
-      .withBackgroundSpacing(_horizontalSpaces, _verticalSpaces, lineColor, lineWidth);
+      .withBackgroundSpacing(_horizontalSpaces, _verticalSpaces, lineColor, lineWidth, dotted: lines == PageLines.dotted);
 
   /// True if [page] looks exactly like this preset (size, color, lines).
   bool matches(PageModel page) {
@@ -125,7 +129,9 @@ class PagePreset {
     if (page.pageColor.toARGB32() != pageColor.toARGB32()) return false;
     final h = page.horizontalSpaces.isNotEmpty && page.horizontalSpaces.first > 0.1;
     final v = page.verticalSpaces.isNotEmpty && page.verticalSpaces.first > 0.1;
-    final pageLines = h && v ? PageLines.squared : (h ? PageLines.ruled : PageLines.none);
+    final pageLines = h && v
+        ? (page.hasDottedBackground ? PageLines.dotted : PageLines.squared)
+        : (h ? PageLines.ruled : PageLines.none);
     if (v && !h) return false;     // vertical lines only: no preset looks like that
     if (pageLines != lines) return false;
     if (lines == PageLines.none) return page.backgroundStrokes.isEmpty;
@@ -147,6 +153,7 @@ class PagePreset {
       PageLines.none => l.page_lines_none,
       PageLines.ruled => '${l.page_lines_ruled} ${_mm(spacing)} mm',
       PageLines.squared => '${l.page_lines_squared} ${_mm(spacing)} mm',
+      PageLines.dotted => '${l.page_lines_dotted} ${_mm(spacing)} mm',
     };
     return '$size · $pattern';
   }
@@ -159,6 +166,7 @@ class PagePreset {
         'a4_squared_5_cream' => l.preset_squared_cream,
         'a4_blank_cream' => l.preset_blank_cream,
         'a4l_squared_5' => l.preset_squared_landscape,
+        'a4_dotted_5' => l.preset_dotted,
         'a5_ruled_7' => l.preset_notebook,
         'letter_ruled' => l.preset_letter_ruled,
         _ => id,
@@ -196,6 +204,7 @@ const Color _cream = Color(0xFFFDF6E3);
 const Color _blueLine = Color(0xFF90CAF9);
 const Color _greyLine = Color(0xFFBDBDBD);
 const Color _creamLine = Color(0xFFD9CDB0);
+const Color _greyDot = Color(0xFF9E9E9E);
 
 /// Presets that are always there (they can be duplicated, not edited or deleted).
 final List<PagePreset> builtInPagePresets = [
@@ -208,6 +217,8 @@ final List<PagePreset> builtInPagePresets = [
       lines: PageLines.squared, spacing: 5, lineColor: _greyLine, lineWidth: 0.25),
   PagePreset(id: 'a4_squared_5_cream', builtIn: true, width: 210, height: 297, pageColor: _cream,
       lines: PageLines.squared, spacing: 5, lineColor: _creamLine, lineWidth: 0.25),
+  PagePreset(id: 'a4_dotted_5', builtIn: true, width: 210, height: 297, pageColor: _white,
+      lines: PageLines.dotted, spacing: 5, lineColor: _greyDot, lineWidth: 0.5),
   PagePreset(id: 'a4_blank_cream', builtIn: true, width: 210, height: 297, pageColor: _cream),
   PagePreset(id: 'a4l_squared_5', builtIn: true, width: 297, height: 210, pageColor: _white,
       lines: PageLines.squared, spacing: 5, lineColor: _greyLine, lineWidth: 0.25),

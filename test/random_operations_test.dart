@@ -11,6 +11,7 @@ import 'package:frognotes/features/editor/models/page/stroke.dart';
 import 'package:frognotes/features/editor/rendering/mesh_page_renderer.dart' show meshRendererEnabledProvider;
 import 'package:frognotes/features/editor/rendering/tile_renderer.dart';
 import 'package:frognotes/core/providers/global_providers.dart';
+import 'package:frognotes/features/editor/providers/document_notifier.dart' show undoStepsProvider;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -127,7 +128,7 @@ Future<void> _run(ProviderContainer container, String path, Random random, int o
   final reference = _Reference(
     _Snapshot([for (final page in initialPages) page.pageID],
         {for (final page in initialPages) page.pageID: {for (final s in page.strokes) s.strokeID: s}}),
-    doc().maxAmountCommands,
+    container.read(undoStepsProvider),
   );
 
   /// Closes the document after background rendering has finished.

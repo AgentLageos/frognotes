@@ -21,7 +21,6 @@ class DocumentModel {
   /// Undo history; [commandIndex] commands are done, the rest can be redone.
   final List<Command> commands;
   final int commandIndex;
-  final int maxAmountCommands;
   final int docID;
 
   final PageModel defaultPage;
@@ -49,7 +48,6 @@ class DocumentModel {
     this.currentPageIndex = 0,
     this.docBackgroundColor = Colors.white,
     this.commandIndex = 0,
-    this.maxAmountCommands = 10,
     List<Command>? commands,
     PageModel? defaultPage,
     int? docID,
@@ -77,7 +75,6 @@ class DocumentModel {
     Color? docBackgroundColor,
     int? commandIndex,
     List<Command>? commands,
-    int? maxAmountCommands,
     int? docID,
     PageModel? defaultPage,
     DateTime? created,
@@ -95,7 +92,6 @@ class DocumentModel {
       docBackgroundColor: docBackgroundColor ?? this.docBackgroundColor,
       commandIndex: commandIndex ?? this.commandIndex,
       commands: commands ?? this.commands,
-      maxAmountCommands: maxAmountCommands ?? this.maxAmountCommands,
       docID: docID ?? this.docID,
       defaultPage: defaultPage ?? this.defaultPage,
       created: created ?? this.created,

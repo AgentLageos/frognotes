@@ -59,6 +59,52 @@ class StrokeDash {
 
   Map<String, dynamic> toJson() => {'on': on, 'off': off, 'solidFrom': solidFrom};
 
+  /// The pieces of [points] to draw (a dot is a single point), like the Rust geometry
+  /// (`engine/dash.rs`), for painting in Dart (thumbnails).
+  List<List<PointModel>> pieces(List<PointModel> points) {
+    final split = solidFrom.clamp(0, points.length);
+    final dashed = points.sublist(0, split);
+    final solid = points.sublist(split);
+    final out = <List<PointModel>>[];
+    final dashOn = on < 0 ? 0.0 : on;
+    if (dashed.length >= 2 && dashOn + off >= 0.05 && off > 0) {
+      _cut(dashed, dashOn, out);
+    } else if (dashed.isNotEmpty) {
+      out.add(dashed);
+    }
+    if (solid.isNotEmpty) out.add([if (dashed.isNotEmpty) dashed.last, ...solid]);
+    return out;
+  }
+
+  void _cut(List<PointModel> points, double dashOn, List<List<PointModel>> out) {
+    PointModel lerp(PointModel a, PointModel b, double t) =>
+        PointModel(pos: Offset.lerp(a.pos, b.pos, t)!, width: a.width + (b.width - a.width) * t);
+    var drawing = true;
+    var left = dashOn;
+    var current = [points.first];
+    for (var i = 0; i < points.length - 1; i++) {
+      final a = points[i], b = points[i + 1];
+      final len = (b.pos - a.pos).distance;
+      var pos = 0.0;
+      while (len - pos >= left) {
+        pos += left;
+        final p = lerp(a, b, len > 0 ? pos / len : 0);
+        if (drawing) {
+          out.add([...current, if (dashOn > 0) p]);
+          if (out.length >= 20000) return;
+          left = off;
+        } else {
+          current = [p];
+          left = dashOn;
+        }
+        drawing = !drawing;
+      }
+      left -= len - pos;
+      if (drawing && len - pos > 0) current.add(b);
+    }
+    if (drawing && current.length >= 2 && dashOn > 0) out.add(current);
+  }
+
   factory StrokeDash.fromJson(Map<String, dynamic> json) =>
       StrokeDash(on: (json['on'] as num).toDouble(), off: (json['off'] as num).toDouble(), solidFrom: json['solidFrom'] as int);
 }

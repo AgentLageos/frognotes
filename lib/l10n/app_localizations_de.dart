@@ -513,6 +513,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get selection_highlight_hint => 'Zeichnet einen Rand in der Auswahlfarbe um jeden ausgewählten Strich';
 
   @override
+  String get undo_steps => 'Rückgängig-Schritte';
+
+  @override
+  String get undo_steps_hint => 'Änderungen pro geöffnetem Dokument, die rückgängig gemacht werden können. Mehr Schritte brauchen mehr Speicher.';
+
+  @override
   String get selection_area_color => 'Farbe der Auswahl';
 
   @override
@@ -814,6 +820,15 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get page_lines_squared => 'Kariert';
+
+  @override
+  String get page_lines_dotted => 'Gepunktet';
+
+  @override
+  String get preset_dotted => 'Gepunktet';
+
+  @override
+  String get preset_dot_size => 'Punktgröße';
 
   @override
   String get preset_blank => 'Blanko';

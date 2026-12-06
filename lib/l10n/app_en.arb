@@ -198,6 +198,8 @@
   "eraser_partial": "Partial",
   "selection_highlight": "Highlight selected strokes",
   "selection_highlight_hint": "Draws a border in the selection colour around each selected stroke",
+  "undo_steps": "Undo steps",
+  "undo_steps_hint": "Changes per open document that can be undone. More steps use more memory.",
   "selection_area_color": "Area color",
   "selection_control_color": "Controls color",
 
@@ -316,6 +318,9 @@
   "page_lines_none": "Blank",
   "page_lines_ruled": "Ruled",
   "page_lines_squared": "Squared",
+  "page_lines_dotted": "Dotted",
+  "preset_dotted": "Dotted",
+  "preset_dot_size": "Dot size",
   "preset_blank": "Blank",
   "preset_ruled": "Ruled",
   "preset_ruled_narrow": "Ruled narrow",

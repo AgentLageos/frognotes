@@ -1103,6 +1103,18 @@ abstract class AppLocalizations {
   /// **'Draws a border in the selection colour around each selected stroke'**
   String get selection_highlight_hint;
 
+  /// No description provided for @undo_steps.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo steps'**
+  String get undo_steps;
+
+  /// No description provided for @undo_steps_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes per open document that can be undone. More steps use more memory.'**
+  String get undo_steps_hint;
+
   /// No description provided for @selection_area_color.
   ///
   /// In en, this message translates to:
@@ -1648,6 +1660,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Squared'**
   String get page_lines_squared;
+
+  /// No description provided for @page_lines_dotted.
+  ///
+  /// In en, this message translates to:
+  /// **'Dotted'**
+  String get page_lines_dotted;
+
+  /// No description provided for @preset_dotted.
+  ///
+  /// In en, this message translates to:
+  /// **'Dotted'**
+  String get preset_dotted;
+
+  /// No description provided for @preset_dot_size.
+  ///
+  /// In en, this message translates to:
+  /// **'Dot size'**
+  String get preset_dot_size;
 
   /// No description provided for @preset_blank.
   ///

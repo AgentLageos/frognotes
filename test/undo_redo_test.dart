@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:frognotes/core/bnf/bnf_repository.dart';
 import 'package:frognotes/core/providers/global_providers.dart';
+import 'package:frognotes/features/editor/providers/document_notifier.dart' show undoStepsProvider;
 import 'package:frognotes/features/editor/rendering/page_tiles.dart';
 import 'package:frognotes/features/editor/rendering/mesh_page_renderer.dart' show meshRendererEnabledProvider;
 import 'package:frognotes/features/editor/rendering/tile_renderer.dart';
@@ -265,17 +266,18 @@ void main() {
       final notifier = notifierOf();
       Stroke dot(double x) => Stroke(color: Colors.black, width: 1, points: [PointModel(pos: Offset(x, 1), width: 1)]);
 
+      container.read(undoStepsProvider.notifier).set(10);
       for (var i = 0; i < 12; i++) {
         await notifier.modifyElements(pages[0].pageID, [dot(i.toDouble())], [], [], []);
       }
-      expect(doc().commands.length, doc().maxAmountCommands);
-      expect(doc().commandIndex, doc().maxAmountCommands);
+      expect(doc().commands.length, 10);
+      expect(doc().commandIndex, 10);
 
       await notifier.undo();
       await notifier.undo();
       await notifier.modifyElements(pages[0].pageID, [dot(50)], [], [], []);
       expect(doc().commandIndex, doc().commands.length);
-      expect(doc().commands.length, doc().maxAmountCommands - 1);
+      expect(doc().commands.length, 9);
       expect(doc().pages.first.strokes.length, 11);
       await settle(docID);
     });

@@ -513,6 +513,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selection_highlight_hint => 'Draws a border in the selection colour around each selected stroke';
 
   @override
+  String get undo_steps => 'Undo steps';
+
+  @override
+  String get undo_steps_hint => 'Changes per open document that can be undone. More steps use more memory.';
+
+  @override
   String get selection_area_color => 'Area color';
 
   @override
@@ -814,6 +820,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get page_lines_squared => 'Squared';
+
+  @override
+  String get page_lines_dotted => 'Dotted';
+
+  @override
+  String get preset_dotted => 'Dotted';
+
+  @override
+  String get preset_dot_size => 'Dot size';
 
   @override
   String get preset_blank => 'Blank';
