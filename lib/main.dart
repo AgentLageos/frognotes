@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:frognotes/features/tabs/app_shell.dart';
+import 'package:frognotes/features/tabs/tabs_notifier.dart' show SavedTabs, savedTabsProvider;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -29,7 +30,10 @@ class StartupConfig {
   final String homeDir;
   final String currentDir;
 
-  const StartupConfig({required this.homeDir, required this.currentDir});
+  /// The tabs open when the app was left.
+  final SavedTabs? tabs;
+
+  const StartupConfig({required this.homeDir, required this.currentDir, this.tabs});
 }
 
 Future<StartupConfig> loadStartupConfig() async {
@@ -46,7 +50,7 @@ Future<StartupConfig> loadStartupConfig() async {
   await Directory(homeDir).create(recursive: true);
   await Directory(currentDir).create(recursive: true);
 
-  return StartupConfig(homeDir: homeDir, currentDir: currentDir);
+  return StartupConfig(homeDir: homeDir, currentDir: currentDir, tabs: await SavedTabs.load(prefs));
 }
 
 void main() async {
@@ -59,6 +63,7 @@ void main() async {
     ProviderScope(
       overrides: [
         platformProvider.overrideWith(() => PlatformSettingsNotifier(config.homeDir, config.currentDir)),
+        savedTabsProvider.overrideWithValue(config.tabs),
       ],
       child: const MyApp(),
     ),

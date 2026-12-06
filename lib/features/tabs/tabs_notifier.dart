@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/backup/backup_notifier.dart';
 import '../../core/providers/global_providers.dart';
@@ -64,6 +66,71 @@ class TabsState {
   TabsState replace(AppTab tab) => copyWith(tabs: [for (final t in tabs) t.id == tab.id ? tab : t]);
 }
 
+/// The tabs as stored when the app is left, to open them again at the next start: per tab its
+/// folder and document (if any), in strip order, and which tab was shown.
+@immutable
+class SavedTabs {
+  const SavedTabs({required this.tabs, required this.active});
+
+  /// SharedPreferences key.
+  static const prefKey = 'openTabs';
+
+  final List<({String folder, String? docPath})> tabs;
+
+  /// Index into [tabs].
+  final int active;
+
+  factory SavedTabs.of(TabsState state) => SavedTabs(
+        tabs: [for (final t in state.tabs) (folder: t.folder, docPath: t.docPath)],
+        active: state.tabs.indexWhere((t) => t.id == state.activeID),
+      );
+
+  String toJson() => jsonEncode({
+        'active': active,
+        'tabs': [
+          for (final t in tabs) {'folder': t.folder, if (t.docPath != null) 'doc': t.docPath},
+        ],
+      });
+
+  /// Null for anything that isn't a stored tab list with at least one tab.
+  static SavedTabs? fromJson(String? json) {
+    if (json == null) return null;
+    try {
+      final map = jsonDecode(json) as Map<String, dynamic>;
+      final tabs = [
+        for (final t in map['tabs'] as List)
+          (folder: (t as Map<String, dynamic>)['folder'] as String, docPath: t['doc'] as String?),
+      ];
+      if (tabs.isEmpty) return null;
+      return SavedTabs(tabs: tabs, active: (map['active'] as int).clamp(0, tabs.length - 1));
+    } catch (e) {
+      print('tabs: ignoring stored tabs: $e');
+      return null;
+    }
+  }
+
+  /// Reads the stored tabs. A folder that is gone is replaced by the nearest folder above it
+  /// that exists; a document that is gone is noticed when its tab is shown.
+  static Future<SavedTabs?> load(SharedPreferences prefs) async {
+    final saved = fromJson(prefs.getString(prefKey));
+    if (saved == null) return null;
+    Future<String> existing(String folder) async {
+      var dir = Directory(folder);
+      while (!await dir.exists() && dir.parent.path != dir.path) {
+        dir = dir.parent;
+      }
+      return dir.path;
+    }
+    return SavedTabs(
+      tabs: [for (final t in saved.tabs) (folder: await existing(t.folder), docPath: t.docPath)],
+      active: saved.active,
+    );
+  }
+}
+
+/// The tabs from the last run (set in `main`); null starts with one file manager tab.
+final savedTabsProvider = Provider<SavedTabs?>((ref) => null);
+
 /// The tabs of the app shell. Documents are opened and closed through [openDocumentsProvider];
 /// this only tracks which tab shows which document. Documents opened elsewhere (the PDF import's
 /// note) never show up here.
@@ -81,13 +148,39 @@ class TabsNotifier extends Notifier<TabsState> {
 
   @override
   TabsState build() {
+    ref.listen(settingsProvider.select((s) => s.loadedDocumentTabs), (_, _) => _enforceLimit());
+    // Every change is stored right away: on Android the app can be ended without notice.
+    listenSelf((_, next) => _save(next));
+
+    final saved = ref.read(savedTabsProvider);
+    if (saved != null) {
+      // The tabs of the last run, with every document unloaded; the shown one is opened again.
+      final tabs = [for (final t in saved.tabs) AppTab(id: _nextID++, folder: t.folder, docPath: t.docPath)];
+      final active = tabs[saved.active];
+      _used.addAll([for (final t in tabs) if (t.id != active.id) t.id]);
+      _used.add(active.id);
+      _lastSaved = saved.toJson();
+      if (active.isDocument) Future.microtask(() => activate(active.id));
+      return TabsState(tabs: List.unmodifiable(tabs), activeID: active.id);
+    }
+
     // The first tab starts where the file manager always started.
     final platform = ref.read(platformProvider);
     final folder = Platform.isAndroid ? platform.currentDirectory : p.join(platform.homeDirectory, 'frognotes');
     final tab = AppTab(id: _nextID++, folder: folder);
     _used.add(tab.id);
-    ref.listen(settingsProvider.select((s) => s.loadedDocumentTabs), (_, _) => _enforceLimit());
     return TabsState(tabs: List.unmodifiable([tab]), activeID: tab.id);
+  }
+
+  /// The tabs as last stored (loading and unloading documents doesn't change them).
+  String? _lastSaved;
+
+  void _save(TabsState state) {
+    final json = SavedTabs.of(state).toJson();
+    if (json == _lastSaved) return;
+    _lastSaved = json;
+    // Writes the newest tabs when it runs: two writes can finish in either order.
+    unawaited(SharedPreferences.getInstance().then((prefs) => prefs.setString(SavedTabs.prefKey, _lastSaved!)));
   }
 
   void _touch(int tabID) => _used
