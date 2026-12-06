@@ -260,6 +260,39 @@ void main() {
     });
   });
 
+  testWidgets('a selection moved to another page is one undo step', (tester) async {
+    await tester.runAsync(() async {
+      final docID = await open();
+      final notifier = notifierOf();
+      Stroke dot(double y) => Stroke(color: Colors.black, width: 1, points: [PointModel(pos: Offset(5, y), width: 1)]);
+      final a = dot(90);
+      final b = dot(10);
+      final stays = dot(50);
+      await notifier.modifyElements(pages[0].pageID, [a, b, stays], [], [], []);
+      final commands = doc().commands.length;
+
+      // a and b dragged from the bottom of page A onto page B (y shifted by A's height and more).
+      final moved = [for (final s in [a, b]) s.copyWith(points: [for (final p in s.points) p.copyWith(pos: p.pos + const Offset(0, -80))])];
+      await notifier.moveElementsToPage(pages[0].pageID, pages[1].pageID,
+          removeStrokeIDs: [a.strokeID, b.strokeID], addStrokes: moved);
+      expect(doc().commands.length, commands + 1, reason: 'one undo step');
+      expect(doc().loadedPage(pages[0].pageID)!.strokes.map((s) => s.strokeID), [stays.strokeID]);
+      final onB = doc().loadedPage(pages[1].pageID)!.strokes;
+      expect(onB.map((s) => s.strokeID), [a.strokeID, b.strokeID]);
+      expect(onB.first.points.first.pos, const Offset(5, 10));
+
+      await notifier.undo();
+      expect(doc().loadedPage(pages[0].pageID)!.strokes.map((s) => s.strokeID), [a.strokeID, b.strokeID, stays.strokeID],
+          reason: 'back at their places in the drawing order');
+      expect(doc().loadedPage(pages[1].pageID)!.strokes, isEmpty);
+
+      await notifier.redo();
+      expect(doc().loadedPage(pages[0].pageID)!.strokes.map((s) => s.strokeID), [stays.strokeID]);
+      expect(doc().loadedPage(pages[1].pageID)!.strokes.map((s) => s.strokeID), [a.strokeID, b.strokeID]);
+      await settle(docID);
+    });
+  });
+
   testWidgets('history is capped and undone commands are dropped by a new one', (tester) async {
     await tester.runAsync(() async {
       final docID = await open();

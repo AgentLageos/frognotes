@@ -9,6 +9,7 @@ import '../../../core/utils/id_generator.dart';
 import '../../../core/utils/perf_log.dart';
 import '../data/document_store.dart';
 import '../models/commands/command.dart';
+import '../models/commands/compound_command.dart';
 import '../models/commands/modify_elements_command.dart';
 import '../models/commands/modify_pages_command.dart';
 import '../models/commands/move_page_command.dart';
@@ -98,7 +99,46 @@ class DocumentNotifier extends Notifier<DocumentModel> {
       print("document_notifier: modifyElements: page $pageID not found");
       return;
     }
+    final command = _elementsCommand(page, addStrokes, addImages, removeStrokeIDs, removeImages,
+        addStrokeIndexes: addStrokeIndexes, addTexts: addTexts, removeTexts: removeTexts);
+    _addCommands([command]);
+    await _executeElements(command, removeImageIDs: [for (final i in removeImages) i.imageID],
+        removeTextIDs: [for (final t in removeTexts) t.textID]);
+  }
 
+  /// Moves elements from page [fromPageID] to page [toPageID] in one undo step (a selection
+  /// dragged onto another page): [removeStrokeIDs], [removeImages] and [removeTexts] leave the
+  /// first page (those it doesn't have are ignored), [addStrokes], [addImages] and [addTexts]
+  /// (already in the second page's coordinates) are added to the second.
+  Future<void> moveElementsToPage(int fromPageID, int toPageID, {
+    List<int> removeStrokeIDs = const [],
+    List<ImageModel> removeImages = const [],
+    List<TextBoxModel> removeTexts = const [],
+    List<Stroke> addStrokes = const [],
+    List<ImageModel> addImages = const [],
+    List<TextBoxModel> addTexts = const [],
+  }) async {
+    final from = await _currentPage(fromPageID);
+    final to = await _currentPage(toPageID);
+    if (from == null || to == null || !ref.mounted) {
+      print("document_notifier: moveElementsToPage: page $fromPageID or $toPageID not found");
+      return;
+    }
+    final present = {for (final i in from.images) i.imageID};
+    final removed = [for (final i in removeImages) if (present.contains(i.imageID)) i];
+    final remove = _elementsCommand(from, const [], const [], removeStrokeIDs, removed, removeTexts: removeTexts);
+    final add = _elementsCommand(to, addStrokes, addImages, const [], const [], addTexts: addTexts);
+    _addCommands([CompoundCommand([remove, add])]);
+    await _executeElements(remove, removeImageIDs: [for (final i in removed) i.imageID],
+        removeTextIDs: [for (final t in removeTexts) t.textID]);
+    if (!ref.mounted) return;
+    await _executeElements(add);
+  }
+
+  /// The [ModifyElementsCommand] for a change of [page] (see [modifyElements]).
+  ModifyElementsCommand _elementsCommand(PageModel page, List<Stroke> addStrokes, List<ImageModel> addImages,
+      List<int> removeStrokeIDs, List<ImageModel> removeImages,
+      {List<int>? addStrokeIndexes, List<TextBoxModel> addTexts = const [], List<TextBoxModel> removeTexts = const []}) {
     addStrokes = [for (final s in addStrokes) s.frozen()];     //the command and the page share these
     final removeStrokes = <Stroke>[];
     final removeStrokeIndexes = <int>[];
@@ -107,7 +147,6 @@ class DocumentNotifier extends Notifier<DocumentModel> {
       removeStrokes.add(page.strokes[i]);
       removeStrokeIndexes.add(i);
     }
-    final removeImageIDs = removeImages.map((s) => s.imageID).toList();
     final removeImageIndexes = [for (final img in removeImages) page.images.indexWhere((i) => i.imageID == img.imageID)];
     // A replaced text box (same ID as an added one) counts as removed, so undo brings it back.
     final removeTextIDs = {for (final t in [...removeTexts, ...addTexts]) t.textID};
@@ -118,14 +157,19 @@ class DocumentNotifier extends Notifier<DocumentModel> {
       removedTexts.add(page.texts[i]);
       removedTextIndexes.add(i);
     }
-
-    final command = ModifyElementsCommand(addedStrokes: addStrokes, addedImages: addImages, removedStrokes: removeStrokes, removedImages: removeImages,
+    return ModifyElementsCommand(addedStrokes: addStrokes, addedImages: addImages, removedStrokes: removeStrokes, removedImages: removeImages,
         removedStrokeIndexes: removeStrokeIndexes, removedImageIndexes: removeImageIndexes, addedStrokeIndexes: addStrokeIndexes,
-        addedTexts: addTexts, removedTexts: removedTexts, removedTextIndexes: removedTextIndexes, pageID: pageID);
-    _addCommands([command]);
-    await modifyElementsExecute(pageID, addStrokes, addImages, removeStrokeIDs, removeImageIDs, addStrokeIndexes: addStrokeIndexes,
-        addTexts: addTexts, removeTextIDs: [for (final t in removeTexts) t.textID], addTextIndexes: _textIndexesAfter(command));
+        addedTexts: addTexts, removedTexts: removedTexts, removedTextIndexes: removedTextIndexes, pageID: page.pageID);
   }
+
+  /// Applies [command] for the first time.
+  Future<void> _executeElements(ModifyElementsCommand command, {List<int>? removeImageIDs, List<int>? removeTextIDs}) =>
+      modifyElementsExecute(command.pageID, command.addedStrokes, command.addedImages,
+          [for (final s in command.removedStrokes) s.strokeID],
+          removeImageIDs ?? [for (final i in command.removedImages) i.imageID],
+          addStrokeIndexes: command.addedStrokeIndexes,
+          addTexts: command.addedTexts, removeTextIDs: removeTextIDs ?? [for (final t in command.removedTexts) t.textID],
+          addTextIndexes: _textIndexesAfter(command));
 
   /// Applies a stroke/image change to page [pageID] without recording it (used by undo/redo).
   ///
@@ -631,7 +675,20 @@ class DocumentNotifier extends Notifier<DocumentModel> {
     if (doc.commandIndex <= 0) return;
     final command = doc.commands[doc.commandIndex - 1];
     print("document_notifier: undo: ${command.runtimeType} at ${doc.commandIndex - 1} (commands: ${doc.commands.length})");
+    await _undoCommand(command);
+    if (ref.mounted) state = state.copyWith(commandIndex: doc.commandIndex - 1);
+  });
 
+  Future<void> redo() => _exclusive(() async {
+    final doc = state;
+    if (doc.commandIndex >= doc.commands.length) return;
+    final command = doc.commands[doc.commandIndex];
+    print("document_notifier: redo: ${command.runtimeType} at ${doc.commandIndex} (commands: ${doc.commands.length})");
+    await _redoCommand(command);
+    if (ref.mounted) state = state.copyWith(commandIndex: doc.commandIndex + 1);
+  });
+
+  Future<void> _undoCommand(Command command) async {
     if (command is ModifyElementsCommand) {
       await modifyElementsExecute(command.pageID, command.removedStrokes, command.removedImages,
           [for (final s in command.addedStrokes) s.strokeID], [for (final i in command.addedImages) i.imageID],
@@ -645,16 +702,15 @@ class DocumentNotifier extends Notifier<DocumentModel> {
       await movePageExecute(command.pageID, command.fromIndex);
     } else if (command is PageSetupCommand) {
       await _restorePageSetup(command.before, command.defaultBefore);
+    } else if (command is CompoundCommand) {
+      for (final part in command.commands.reversed) {
+        await _undoCommand(part);
+        if (!ref.mounted) return;
+      }
     }
-    if (ref.mounted) state = state.copyWith(commandIndex: doc.commandIndex - 1);
-  });
+  }
 
-  Future<void> redo() => _exclusive(() async {
-    final doc = state;
-    if (doc.commandIndex >= doc.commands.length) return;
-    final command = doc.commands[doc.commandIndex];
-    print("document_notifier: redo: ${command.runtimeType} at ${doc.commandIndex} (commands: ${doc.commands.length})");
-
+  Future<void> _redoCommand(Command command) async {
     if (command is ModifyElementsCommand) {
       await modifyElementsExecute(command.pageID, command.addedStrokes, command.addedImages,
           [for (final s in command.removedStrokes) s.strokeID], [for (final i in command.removedImages) i.imageID],
@@ -668,9 +724,13 @@ class DocumentNotifier extends Notifier<DocumentModel> {
       await movePageExecute(command.pageID, command.toIndex);
     } else if (command is PageSetupCommand) {
       await _restorePageSetup(command.after, command.defaultAfter);
+    } else if (command is CompoundCommand) {
+      for (final part in command.commands) {
+        await _redoCommand(part);
+        if (!ref.mounted) return;
+      }
     }
-    if (ref.mounted) state = state.copyWith(commandIndex: doc.commandIndex + 1);
-  });
+  }
 
   /// Where [command] puts its added text boxes: an edited box stays at its place in the drawing
   /// order, new ones go on top (-1).
