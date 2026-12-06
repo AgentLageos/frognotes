@@ -123,6 +123,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get theme_high_contrast => 'High Contrast';
 
   @override
+  String get theme_think => 'Think!';
+
+  @override
   String get excellence => 'Excellence';
 
   @override
@@ -620,6 +623,32 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String import_pdf_failed(String error) {
     return 'The PDF could not be imported.\n\n$error';
+  }
+
+  @override
+  String import_note_title(String format) {
+    return 'Import $format note?';
+  }
+
+  @override
+  String import_note_question(String format) {
+    return 'The $format file is converted into a new, editable note. Not everything may be converted correctly.';
+  }
+
+  @override
+  String import_note_failed(String error) {
+    return 'The file could not be imported.\n\n$error';
+  }
+
+  @override
+  String import_done_skipped(String name, int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count elements',
+      one: '1 element',
+    );
+    return 'Imported $name. $_temp0 could not be converted.';
   }
 
   @override

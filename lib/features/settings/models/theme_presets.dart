@@ -80,6 +80,7 @@ class ThemePreset {
         'dracula' => l.theme_dracula,
         'retrowave' => l.retrowave,
         'matrix' => l.enter_matrix,
+        'think' => l.theme_think,
         'high_contrast' => l.theme_high_contrast,
         _ => id,
       };
@@ -249,6 +250,18 @@ const List<ThemePreset> themePresets = [
     onSurface: Color(0xFF33FF66),
     error: Color(0xFFFF4D4D),
     onError: Color(0xFF000000),
+  ),
+  ThemePreset(
+    id: 'think',
+    isDark: true,
+    primary: Color(0xFF232323), // graphite body
+    onPrimary: Color(0xFFE2231A), // TrackPoint red
+    secondary: Color(0xFF2B2B2B), // keycap grey
+    onSecondary: Color(0xFFD6D6D6), // key legends
+    surface: Color(0xFF141414), // matte black lid
+    onSurface: Color(0xFFE8E8E8),
+    error: Color(0xFFFFA000), // amber status LED
+    onError: Color(0xFF141414),
   ),
   ThemePreset(
     id: 'high_contrast',

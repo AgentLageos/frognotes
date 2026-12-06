@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import '../../../core/providers/global_providers.dart';
 import '../../../l10n/app_localizations.dart';
 
+import '../../import/note_importer.dart';
 import '../providers/pdf_import_notifier.dart';
 import '../thumbnails/document_thumbnails.dart';
 import 'document_thumbnail.dart';
@@ -241,7 +242,28 @@ class FileManagerList extends ConsumerWidget implements PreferredSizeWidget {
       if (!shouldImport) return;
       // Runs in pdfImportProvider; the file manager shows its progress in a banner.
       ref.read(pdfImportProvider.notifier).start(f.path);
+    } else if (noteImporterFor(f.path) case final importer?) {
+      if (blockedByPdfImport(context, ref)) return;      //one import at a time
+      final shouldImport = await _showImportNoteDialog(context, importer.formatName);
+      if (!shouldImport) return;
+      ref.read(pdfImportProvider.notifier).start(f.path);
     }
+  }
+
+  Future<bool> _showImportNoteDialog(BuildContext context, String format) async {
+    final text = AppLocalizations.of(context)!;
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(text.import_note_title(format)),
+        content: Text(text.import_note_question(format)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(text.cancel)),
+          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(text.import_action)),
+        ],
+      ),
+    );
+    return result ?? false;
   }
 
   Future<bool> _showImportPdfDialog(BuildContext context) async {
