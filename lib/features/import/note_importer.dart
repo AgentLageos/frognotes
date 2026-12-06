@@ -9,6 +9,7 @@ import '../editor/data/document_file.dart';
 import '../editor/models/page/document_model.dart';
 import '../editor/models/page/page_model.dart';
 import 'formats/goodnotes_importer.dart';
+import 'formats/write_importer.dart';
 
 /// Import of notes from other apps' file formats.
 ///
@@ -21,6 +22,7 @@ import 'formats/goodnotes_importer.dart';
 /// All formats that can be imported.
 const List<NoteFormatImporter> noteImporters = [
   GoodnotesImporter(),
+  WriteImporter(),
 ];
 
 /// The importer for the file at [path] (by extension), or null if no format matches.
