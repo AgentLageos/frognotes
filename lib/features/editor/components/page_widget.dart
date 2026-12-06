@@ -25,6 +25,8 @@ import 'package:frognotes/features/editor/models/page/stroke.dart';
 import 'package:frognotes/features/editor/models/page/point.dart';
 import 'package:frognotes/core/providers/global_providers.dart';
 import 'package:frognotes/features/editor/components/selection_drawer.dart';
+import 'package:frognotes/features/editor/components/selection_carrier.dart';
+import 'package:frognotes/features/editor/rendering/mesh_page_renderer.dart' show MeshPageRenderer;
 
 import '../models/tools/line_tool.dart';
 import '../editing/line_curve.dart';
@@ -114,19 +116,111 @@ class PageWidgetState extends ConsumerState<PageWidget> {
     active: () => [...pendingStrokes, if (!selectionActive) ...activeStrokes, for (final piece in _erasePieces) piece.stroke],
     laser: () => _laser.traces(),
     curve: () => _curveOpen ? _curve : null,
-    selection: () => selectionActive
-        ? LiveSelection(
-            strokes: activeStrokes,
-            transform: _selectionTransform,
-            images: activeImages,
-            texts: activeTexts,
-            // no highlight while scaling: its copies would be rebuilt on every move too
-            highlight: ref.read(settingsProvider).selectionHighlight && selectionOperation != 2 && selectionOperation != 3
-                ? _selectionColor
-                : null,
-          )
-        : null,
+    // a selection being moved is drawn above all pages instead (_carried)
+    selection: () => selectionActive && !_carried ? _liveSelection() : null,
   );
+
+  LiveSelection _liveSelection() => LiveSelection(
+        strokes: activeStrokes,
+        transform: _selectionTransform,
+        images: activeImages,
+        texts: activeTexts,
+        // no highlight while scaling: its copies would be rebuilt on every move too
+        highlight: ref.read(settingsProvider).selectionHighlight && selectionOperation != 2 && selectionOperation != 3
+            ? _selectionColor
+            : null,
+      );
+
+  /// The document's [SelectionCarrier]: draws this page's selection above all pages while it is
+  /// moved ([_carried]), and finds the page it is dropped on.
+  SelectionCarrier? _carrier;
+  bool _carried = false;
+
+  /// The page area (its size is the page's in mm).
+  RenderBox? get canvasBox => _canvasKey.currentContext?.findRenderObject() as RenderBox?;
+
+  /// Draws the moved selection and its outline in this page's coordinates (for the carrier).
+  void paintCarriedSelection(Canvas canvas) {
+    if (!selectionActive) return;
+    final renderer = ref.read(documentProvider(docID).notifier).renderer;
+    LivePainter.paintSelection(canvas, _liveSelection(), renderer is MeshPageRenderer ? renderer : null, docID);
+    SelectionPainter(controlColor: _selectionControlColor, selectionStrokes: selectionStrokes, selectionActive: true,
+        selectionOperation: selectionOperation).paint(canvas, canvasBox?.size ?? Size.zero);
+  }
+
+  /// End of a move: if the outline's centre is over another page, the selection moves there.
+  void _dropCarriedSelection() {
+    final carrier = _carrier;
+    final origin = carrier?.originOf(this);
+    final hit = origin == null || selectionStrokes.isEmpty
+        ? null
+        : carrier!.pageAt(origin + selectionStrokes.last.getStrokeBounds().center);
+    if (hit == null || identical(hit.$1, this)) {
+      _carried = false;
+      carrier?.carry(null);
+      return;
+    }
+    unawaited(_moveSelectionTo(hit.$1, origin! - hit.$2));
+  }
+
+  /// Moves the selection to page [target] ([delta]: from this page's coordinates to the target's),
+  /// in one undo step; it stays selected there.
+  Future<void> _moveSelectionTo(PageWidgetState target, Offset delta) async {
+    List<PointModel> shifted(List<PointModel> points) => [for (final p in points) p.copyWith(pos: p.pos + delta)];
+    final strokes = [for (final s in activeStrokes) s.copyWith(points: shifted(s.points))];
+    final images = [for (final i in activeImages) i.copyWith(position: i.position + delta)];
+    final texts = [for (final t in activeTexts) t.copyWith(position: t.position + delta)];
+    final outline = selectionStrokes.last.copyWith(points: shifted(selectionStrokes.last.points));
+    // Originals and (after "copy") copies may both be on this page: all of them leave it.
+    final removeStrokeIDs = {for (final s in [...erasedStrokes, ...activeStrokes]) s.strokeID}.toList();
+    final removeImages = [...erasedImages, ...activeImages];
+    final removeTexts = [...activeTexts];
+    final colors = (_selectionColor, _selectionControlColor);
+
+    await ref.read(documentProvider(docID).notifier).moveElementsToPage(pageID, target.pageID,
+        removeStrokeIDs: removeStrokeIDs, removeImages: removeImages, removeTexts: removeTexts,
+        addStrokes: strokes, addImages: images, addTexts: texts);
+
+    // The carrier draws the selection until the target page has it.
+    _carried = false;
+    _carrier?.carry(null);
+    if (mounted) {
+      setState(() {
+        selectionActive = false;
+        selectionOperation = -1;
+        selectionStrokes = [];
+        erasedStrokes = [];
+        activeStrokes = [];
+        erasedImages = [];
+        activeImages = [];
+        activeTexts = [];
+        _selectionTransform = Matrix4.identity();
+      });
+    }
+    if (target.mounted) {
+      target.receiveSelection(strokes: strokes, images: images, texts: texts, outline: outline,
+          selectionColor: colors.$1, controlColor: colors.$2);
+    }
+  }
+
+  /// Takes over a selection moved here from another page (its elements are on this page already).
+  void receiveSelection({required List<Stroke> strokes, required List<ImageModel> images, required List<TextBoxModel> texts,
+      required Stroke outline, required Color selectionColor, required Color controlColor}) {
+    setState(() {
+      erasedStrokes = [...strokes];
+      activeStrokes = [...strokes];
+      erasedImages = [...images];
+      activeImages = [...images];
+      activeTexts = [...texts];
+      selectionStrokes = [outline];
+      selectionActive = true;
+      selectionOperation = -1;
+      _selectionTransform = Matrix4.identity();
+      _selectionColor = selectionColor;
+      _selectionControlColor = controlColor;
+    });
+    _live.changed();
+  }
 
   /// Move and rotate of the selection since the last pointer-up (R10-03): applied when drawing,
   /// so the selected strokes keep their meshes while dragging; moved into their points at pen-up
@@ -288,6 +382,11 @@ class PageWidgetState extends ConsumerState<PageWidget> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _lifecycle;
+    final carrier = SelectionCarrierScope.maybeOf(context);
+    if (!identical(carrier, _carrier)) {
+      _carrier?.unregister(pageID, this);
+      _carrier = carrier?..register(pageID, this);
+    }
     final viewport = EditorViewport.of(context);
     if (!identical(viewport, _viewport)) {
       _viewport?.removeListener(_viewChanged);
@@ -313,6 +412,7 @@ class PageWidgetState extends ConsumerState<PageWidget> {
 
   @override
   void dispose() {
+    _carrier?.unregister(pageID, this);
     _viewport?.removeListener(_viewChanged);
     _lifecycle.dispose();
     final curve = _curve;
@@ -454,7 +554,7 @@ class PageWidgetState extends ConsumerState<PageWidget> {
                             ?_editingText?.textID,
                           }),
                       //VVV  displaying selection outline and selection menu   VVV
-                      SelectionDrawer(repaint: _live, controlColor: _selectionControlColor, applyColor: penColor, width: pageWidth, height: pageHeight, selectionStrokes: selectionStrokes, selectionActive: selectionActive, selectionOperation: selectionOperation, selectionColor: selectionColor, deleteSelection: () { deleteSelection(); }, copySelection: () { copySelection();}, colorSelection: () { colorSelection(ref); },),
+                      SelectionDrawer(repaint: _live, controlColor: _selectionControlColor, applyColor: penColor, width: pageWidth, height: pageHeight, selectionStrokes: _carried ? const [] : selectionStrokes, selectionActive: selectionActive && !_carried, selectionOperation: selectionOperation, selectionColor: selectionColor, deleteSelection: () { deleteSelection(); }, copySelection: () { copySelection();}, colorSelection: () { colorSelection(ref); },),
                       //displaying pagenumber (and pageid in debug mode), NEEDS TO BE HERE SO STYLUS IS RECOGNIZED OVER TEXT AND DOESNT GET OVERLAYED WHILE ERASING
                       if (settings.debugMode || ref.watch(settingsProvider.select((s) => s.showPageNumbers)))
                         Positioned(right: 16, bottom: 16, child: Text(
@@ -671,6 +771,7 @@ class PageWidgetState extends ConsumerState<PageWidget> {
 
 
     _applySelectionTransform();           //end of a move / rotation: into the points
+    if (_carried) _dropCarriedSelection();
 
     oldPosition=Offset(0,0);
     selectionOperation = -1;
@@ -951,6 +1052,11 @@ class PageWidgetState extends ConsumerState<PageWidget> {
         final start = canvasBox.globalToLocal(event.position) - center;
         _lastAlong = start.dx * axis.dx + start.dy * axis.dy;
       }
+      // A move can take the selection to another page: drawn above all pages meanwhile.
+      if (selectionOperation == 0 && _carrier != null) {
+        _carried = true;
+        _carrier!.carry(this);
+      }
       // Once per drag: hides the selection menu (moves themselves don't rebuild, R10-03).
       if (mounted) setState(() {});
     }
@@ -963,6 +1069,7 @@ class PageWidgetState extends ConsumerState<PageWidget> {
 
     if (selectionOperation==0) {
       moveSelection(currentPosition);
+      if (_carried) _carrier?.changed();
     }
     else if(selectionOperation==1){
       rotateSelection(currentPosition);

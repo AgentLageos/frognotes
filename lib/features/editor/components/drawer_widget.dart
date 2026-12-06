@@ -592,7 +592,18 @@ class LivePainter extends CustomPainter {
   /// The selection (R10-03): images at their current place, then the strokes through the
   /// selection's matrix, over their highlight. The highlight copies are drawn opaque into one
   /// layer of [highlightOpacity], so overlapping copies don't add up.
-  void _paintSelection(Canvas canvas, LiveSelection selection) {
+  void _paintSelection(Canvas canvas, LiveSelection selection) => paintSelection(canvas, selection, meshRenderer, docID);
+
+  /// Paints [selection] like the live layer does (also used to draw a selection moved over other
+  /// pages, see `SelectionCarrier`).
+  static void paintSelection(Canvas canvas, LiveSelection selection, MeshPageRenderer? meshRenderer, int docID) {
+    void paintOpaque(Stroke stroke) {
+      if (meshRenderer != null) {
+        meshRenderer.paintStroke(canvas, stroke, docID);
+      } else {
+        drawStrokes(canvas, [stroke], 1, 0);
+      }
+    }
     for (final image in selection.images) {
       _drawImage(canvas, image);
     }
@@ -606,7 +617,7 @@ class LivePainter extends CustomPainter {
     if (highlight != null) {
       canvas.saveLayer(null, _layerPaint(highlightOpacity));
       for (final stroke in selection.strokes) {
-        _paintOpaque(canvas, _highlightOf(stroke, highlight));
+        paintOpaque(_highlightOf(stroke, highlight));
       }
       canvas.restore();
     }
@@ -615,13 +626,13 @@ class LivePainter extends CustomPainter {
     if (markers.isNotEmpty && meshRenderer != null) {
       canvas.saveLayer(null, _layerPaint(Stroke.markerOpacity));
       for (final stroke in markers) {
-        _paintOpaque(canvas, stroke);
+        paintOpaque(stroke);
       }
       canvas.restore();
     }
     for (final stroke in selection.strokes) {
       if (stroke.isMarker && meshRenderer != null) continue;
-      _paintOpaque(canvas, stroke);
+      paintOpaque(stroke);
     }
     canvas.restore();
   }

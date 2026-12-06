@@ -47,7 +47,8 @@ Replaces `TODO.txt`, `NEEDS_FIX.txt` and `PLANNED_FEATURES.txt` (merged 2026-12-
 
 ### Features (in the order from the feature benchmark)
 Page grid, PDF export, reopening the tabs of the last run, dotted page backgrounds (squared was
-there already) and the undo steps setting are done (2026-12-06); follow-ups:
+there already), the undo steps setting and moving a selection to another page (drag it there) are
+done (2026-12-06); follow-ups:
 - Page grid: move pages between documents, bookmarks, outline.
 - PDF export: export from the file manager (without opening the note), export as images, text
   boxes as real PDF text (embedded fonts).
@@ -56,7 +57,8 @@ there already) and the undo steps setting are done (2026-12-06); follow-ups:
 1. Text boxes: fonts, bold/italic, alignment, a handle to resize the box while typing.
 2. **R3-07**: text selection, links and search in imported PDFs.
 3. File manager: favourites or recent documents, search across documents.
-4. Writing aids: zoom window, tape tool, stickers, cut/paste between pages and documents.
+4. Writing aids: zoom window, tape tool, stickers, cut/paste between documents (and to a page that
+   isn't next to the selection's page).
 5. **R9-05**: motion prediction (about one frame ahead) with a setting to turn it off.
 6. Document covers, landscape / infinite pages, horizontal scrolling.
 7. Highlighter (pick and measure the transparency technique first).
