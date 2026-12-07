@@ -18,6 +18,9 @@ Diagrams are [Mermaid](https://mermaid.js.org/) and render on GitHub and in most
 Not covered: the platform runners (`android/`, `linux/`, …), the forked Flutter widgets in
 `lib/custom_widgets/` (copies of `InteractiveViewer` / `GestureDetector`), generated code
 (`lib/src/rust/`, `rust/src/frb_generated.rs`, `lib/l10n/`) and cargokit (`rust_builder/`).
+The Linux runner works around two Flutter bugs by replacing `gtk_widget_queue_draw` and
+reaching into Flutter's private structs: see [Linux: workarounds for Flutter bugs](../linux-flutter-workarounds.md)
+before updating Flutter.
 
 ## Overview
 

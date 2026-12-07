@@ -33,7 +33,8 @@
 // (engine/src/flutter/shell/platform/linux/fl_view_renderer_subsurface.cc, fl_subsurface_egl.cc,
 // fl_subsurface.cc). Every access is checked (GObject type names and instance sizes, the Wayland
 // object classes); if a Flutter update changes these structs, the fixes log a warning and do
-// nothing, and Flutter behaves as it does without them. Remove this file once Flutter fixes both.
+// nothing, and Flutter behaves as it does without them. Remove this file once Flutter fixes both;
+// docs/linux-flutter-workarounds.md lists what to check after a Flutter update and what to remove.
 
 namespace {
 
