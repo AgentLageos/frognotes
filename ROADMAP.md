@@ -881,8 +881,12 @@ thread; R7-05 passes with **~8k-vertex chunks**.
     the second monitor (scale 1) the content fills only the top left quarter, the rest is black.
     Reproduced on the desktop with and without the event fix (KWin script + screenshots). Cause:
     the subsurface renderer sets `wl_surface_set_buffer_scale` only when the subsurface is created
-    (`fl_subsurface_egl.cc`). Workaround: start the app on the monitor it is used on. Not worked
-    around in our runner (would mean recreating Flutter's internal view).
+    (`fl_subsurface_egl.cc`). **Worked around in the runner (2026-12-07):**
+    `linux/runner/subsurface_scale_fix.cc` sets the new buffer scale on Flutter's subsurface when
+    the window's scale changes (mirrors Flutter 3.50.1's private structs, checked at runtime;
+    disables itself with a warning if they change). Re-realizing the renderer widget instead does
+    not work: Flutter starts the engine from its `realize` handler, so that restarts the engine
+    (black window). Tested on the desktop, Eizo (scale 1) ↔ Dell (scale 2), back and forth.
   - **Decided 2026-11-29 (project owner):** Linux stays as it is for now. **Next, later:** set up the
     project on the Yoga and measure there: raw pen rate (`sudo libinput debug-events`), a minimal
     Flutter pen test app (counts events, draws a red dot per point; source kept in the session
