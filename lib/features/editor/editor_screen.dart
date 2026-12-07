@@ -57,10 +57,9 @@ double editorZoomOutLimit(Size screen, double pageWidth, double pageHeight, {req
   return max(editorDevMinScale, min(0.4 * fitWidth, 0.5 * fitHeight));
 }
 
-class _EditorState extends ConsumerState<Editor> with WidgetsBindingObserver {
+class _EditorState extends ConsumerState<Editor> {
 
   String pathToFile = 'noFileName';
-  Orientation? _lastOrientation;
 
 
   final CustomTransformationController _customTransformationController = CustomTransformationController();
@@ -107,8 +106,6 @@ class _EditorState extends ConsumerState<Editor> with WidgetsBindingObserver {
       _customTransformationController.addListener(_rememberView);
     });
 
-
-    WidgetsBinding.instance.addObserver(this);
     PerfLog.start();
     _customTransformationController.addListener(_onTransformationChanged);
     _customTransformationController.addListener(_updateDetailLevel);
@@ -145,10 +142,11 @@ class _EditorState extends ConsumerState<Editor> with WidgetsBindingObserver {
       body: LayoutBuilder(                                              //pages
           builder: (context, constraints) {
 
-            middle = constraints.maxHeight / 2;
             final page = ref.read(documentProvider(docID)).currentPage;
             minScale = editorZoomOutLimit(constraints.biggest, page?.pageWidth ?? currentPageWidth, page?.pageHeight ?? 297,
                 debugMode: ref.watch(settingsProvider.select((s) => s.debugMode)));
+            _onBodySize(constraints.biggest);
+            middle = constraints.maxHeight / 2;
             return Stack(children: [
               Listener(                                                    //detecting stylus input for drawing
                 onPointerDown: (event) {
@@ -294,8 +292,6 @@ class _EditorState extends ConsumerState<Editor> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-
     _customTransformationController
         .removeListener(_onTransformationChanged);
     _customTransformationController.removeListener(_updateDetailLevel);
@@ -307,16 +303,6 @@ class _EditorState extends ConsumerState<Editor> with WidgetsBindingObserver {
     currentPage.dispose();
 
     super.dispose();
-  }
-
-  @override
-  void didChangeMetrics() {
-    if (!mounted) return;
-    final currentOrientation = MediaQuery.of(context).orientation;
-    if (currentOrientation != _lastOrientation) {
-      _lastOrientation = currentOrientation;
-      _onOrientationChanged(currentOrientation);
-    }
   }
 
   void doubleTap(Offset position) {
@@ -344,39 +330,47 @@ class _EditorState extends ConsumerState<Editor> with WidgetsBindingObserver {
     _customTransformationController.value = newMatrix;
   }
 
-  void _onOrientationChanged(Orientation newOrientation) {                      //when user rotates device
-    WidgetsBinding.instance.addPostFrameCallback((_) {                          //has to be done 1 frame later
-      final double pageWidth = currentPageWidth;
+  /// Size of the editor area at the last build; null before the first.
+  Size? _bodySize;
 
-      final screenSize = MediaQuery.of(context).size;
-      final screenWidth = screenSize.width;
+  /// View to restore after a size change, taken before the first of a series of size changes
+  /// (window drag-resize) and applied once to the latest size.
+  ({double x, double y, double zoom, bool fitWidth})? _resizeAnchor;
 
-      double zoom = _customTransformationController.value.getMaxScaleOnAxis();
-
-      double translateX = _customTransformationController.value.getTranslation().x;
-      double translateY = _customTransformationController.value.getTranslation().y;
-
-      double centerX = -screenWidth * (zoom - 1) / 2;
-      double centerOffsetX = (pageWidth * zoom - screenWidth) / 2;
-
-
-      if (pageWidth * zoom < (screenWidth) - 2 * zoomedInSideSpace) {
-        translateX = centerX;
-      } else if (translateX > centerX + centerOffsetX + zoomedInSideSpace) {
-        translateX = centerX + centerOffsetX + zoomedInSideSpace;
-      } else if (translateX < centerX - centerOffsetX - zoomedInSideSpace) {
-        translateX = centerX - centerOffsetX - zoomedInSideSpace;
-      }
-
-      if (translateY > 0) {
-        translateY = 0;
-      }
-
-      final matrix = Matrix4.identity()
-        ..translate(translateX, translateY)
-        ..scale(zoom);
-
-      _customTransformationController.value = matrix;
+  /// Keeps the view when the editor area changes size (window resized or maximized, tablet
+  /// rotated). The pages are laid out as wide as the editor, so without this the view keeps an
+  /// offset computed for the old width and the page ends up off to the side or out of view. What is
+  /// at the top of the editor stays at the top (a taller editor shows more below), horizontally the
+  /// middle stays in the middle; a page at fit width is fitted to the new width, otherwise the zoom
+  /// is kept.
+  void _onBodySize(Size size) {
+    final old = _bodySize;
+    _bodySize = size;
+    if (old == null || old == size || _resizeAnchor != null) return;
+    final matrix = _customTransformationController.value;
+    final zoom = matrix.getMaxScaleOnAxis();
+    final fitZoom = (old.width - 2 * zoomedInSideSpace) / currentPageWidth;
+    _resizeAnchor = (
+      // Document x at the middle of the editor, relative to the middle of the layout, which moves
+      // with the width (as in [_rememberView]); document y at the top of the editor.
+      x: (old.width / 2 - matrix.getTranslation().x) / zoom - old.width / 2,
+      y: -matrix.getTranslation().y / zoom,
+      zoom: zoom,
+      fitWidth: (zoom - fitZoom).abs() <= 0.01 * fitZoom,
+    );
+    // The transformation can't change during build (its listeners rebuild widgets).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final anchor = _resizeAnchor;
+      _resizeAnchor = null;
+      final size = _bodySize;
+      if (!mounted || anchor == null || size == null) return;
+      final zoom = (anchor.fitWidth ? (size.width - 2 * zoomedInSideSpace) / currentPageWidth : anchor.zoom)
+          .clamp(minScale, maxScale);
+      // Inverse of the above for the new size; the horizontal limits and the top are applied by
+      // _onTransformationChanged.
+      _customTransformationController.value = Matrix4.identity()
+        ..translateByDouble(size.width / 2 - zoom * (anchor.x + size.width / 2), -zoom * anchor.y, 0, 1)
+        ..scaleByDouble(zoom, zoom, zoom, 1);
     });
   }
 

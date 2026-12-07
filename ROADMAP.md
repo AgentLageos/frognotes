@@ -826,6 +826,21 @@ thread; R7-05 passes with **~8k-vertex chunks**.
   Decided 2026-11-29 (project owner): update to Flutter 3.50.1 (FU-01). Workaround until then and
   after: a smaller (not maximized) window, or display scaling 2.0 instead of 1.5. Still open:
   report the 60 fps cap and the large-window slowdown to Flutter (test app as reproduction).
+  **Worked around in the runner (2026-12-07):** `linux/runner/flutter_wayland_fixes.cc` switches
+  Flutter's subsurface to desynchronized mode and drops Flutter's per-frame
+  `gtk_widget_queue_draw()` of the renderer widget (the executable defines
+  `gtk_widget_queue_draw` itself and passes all other calls on to GTK; the dynamic linker binds
+  Flutter's call to it). No more full-window CPU repaint per frame. Dot test app maximized on the
+  4K monitor (scale 1.5): 21–31 fps → steady 60–61 fps; GTK parent commits in 12 s: 299 → 6.
+  `FROGNOTES_KEEP_FLUTTER_REDRAW=1` turns it off for comparisons. Mirrors Flutter 3.50.1's private
+  structs, checked at runtime (disables itself with a warning if they change). Still open: the
+  60 fps cap (Flutter's Linux engine has no vsync source and paces frames on its own timer), not
+  yet measured on the Yoga, resize with a desynchronized subsurface not checked by eye.
+  Seen while testing (not caused by the fix, same with it off): after maximizing, the editor showed
+  no page; after shrinking the window again the page sat cut off in the top left corner. Cause:
+  the pages are laid out as wide as the editor, but the view was only adjusted on an orientation
+  change. Fixed in `editor_screen.dart` (`_onBodySize`): on every size change the top of the view
+  stays at the top, the horizontal middle stays in the middle, fit width stays fit width.
 - [~] **R9-09** Linux: the whole app (menus too) is slow on weaker hardware (project owner,
   2026-11-29: ThinkPad Yoga 260, Intel HD 520 with Mesa, Fedora 45, KDE Wayland; Stylus Labs
   Write runs fine there; Windows on a ThinkPad E14 Gen 5 with AMD is fine). Findings:
@@ -881,8 +896,12 @@ thread; R7-05 passes with **~8k-vertex chunks**.
     the second monitor (scale 1) the content fills only the top left quarter, the rest is black.
     Reproduced on the desktop with and without the event fix (KWin script + screenshots). Cause:
     the subsurface renderer sets `wl_surface_set_buffer_scale` only when the subsurface is created
-    (`fl_subsurface_egl.cc`). Workaround: start the app on the monitor it is used on. Not worked
-    around in our runner (would mean recreating Flutter's internal view).
+    (`fl_subsurface_egl.cc`). **Worked around in the runner (2026-12-07):**
+    `linux/runner/flutter_wayland_fixes.cc` sets the new buffer scale on Flutter's subsurface when
+    the window's scale changes (mirrors Flutter 3.50.1's private structs, checked at runtime;
+    disables itself with a warning if they change). Re-realizing the renderer widget instead does
+    not work: Flutter starts the engine from its `realize` handler, so that restarts the engine
+    (black window). Tested on the desktop, Eizo (scale 1) ↔ Dell (scale 2), back and forth.
   - **Decided 2026-11-29 (project owner):** Linux stays as it is for now. **Next, later:** set up the
     project on the Yoga and measure there: raw pen rate (`sudo libinput debug-events`), a minimal
     Flutter pen test app (counts events, draws a red dot per point; source kept in the session
