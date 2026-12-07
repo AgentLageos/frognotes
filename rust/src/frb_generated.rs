@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 500139625;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -234670511;
 
 // Section: executor
 
@@ -525,6 +525,39 @@ fn wire__crate__api__mesh__mesh_stroke_impl(
                 let output_ok = Ok::<_, ()>(crate::api::mesh::mesh_stroke(api_stroke, api_level))?;
                 std::result::Result::Ok(output_ok)
             })())
+        },
+    )
+}
+fn wire__crate__api__onenote__onenote_read_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "onenote_read",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_path = <String>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok = crate::api::onenote::onenote_read(api_path)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
         },
     )
 }
@@ -1144,6 +1177,72 @@ impl SseDecode for Vec<crate::api::mesh::MeshStroke> {
     }
 }
 
+impl SseDecode for Vec<crate::api::onenote::OnenoteImage> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::onenote::OnenoteImage>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::onenote::OnenotePage> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::onenote::OnenotePage>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::onenote::OnenoteSkipped> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::onenote::OnenoteSkipped>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::onenote::OnenoteStroke> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::onenote::OnenoteStroke>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::onenote::OnenoteText> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::onenote::OnenoteText>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<f32> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1270,6 +1369,104 @@ impl SseDecode for crate::api::mesh::MeshStroke {
     }
 }
 
+impl SseDecode for crate::api::onenote::OnenoteImage {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_bytes = <Vec<u8>>::sse_decode(deserializer);
+        let mut var_x = <f32>::sse_decode(deserializer);
+        let mut var_y = <f32>::sse_decode(deserializer);
+        let mut var_width = <f32>::sse_decode(deserializer);
+        let mut var_height = <f32>::sse_decode(deserializer);
+        return crate::api::onenote::OnenoteImage {
+            bytes: var_bytes,
+            x: var_x,
+            y: var_y,
+            width: var_width,
+            height: var_height,
+        };
+    }
+}
+
+impl SseDecode for crate::api::onenote::OnenoteNote {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_pages = <Vec<crate::api::onenote::OnenotePage>>::sse_decode(deserializer);
+        let mut var_skipped = <Vec<crate::api::onenote::OnenoteSkipped>>::sse_decode(deserializer);
+        return crate::api::onenote::OnenoteNote {
+            pages: var_pages,
+            skipped: var_skipped,
+        };
+    }
+}
+
+impl SseDecode for crate::api::onenote::OnenotePage {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_width = <f32>::sse_decode(deserializer);
+        let mut var_height = <f32>::sse_decode(deserializer);
+        let mut var_strokes = <Vec<crate::api::onenote::OnenoteStroke>>::sse_decode(deserializer);
+        let mut var_images = <Vec<crate::api::onenote::OnenoteImage>>::sse_decode(deserializer);
+        let mut var_texts = <Vec<crate::api::onenote::OnenoteText>>::sse_decode(deserializer);
+        return crate::api::onenote::OnenotePage {
+            title: var_title,
+            width: var_width,
+            height: var_height,
+            strokes: var_strokes,
+            images: var_images,
+            texts: var_texts,
+        };
+    }
+}
+
+impl SseDecode for crate::api::onenote::OnenoteSkipped {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_kind = <String>::sse_decode(deserializer);
+        let mut var_count = <u32>::sse_decode(deserializer);
+        return crate::api::onenote::OnenoteSkipped {
+            kind: var_kind,
+            count: var_count,
+        };
+    }
+}
+
+impl SseDecode for crate::api::onenote::OnenoteStroke {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_points = <Vec<f32>>::sse_decode(deserializer);
+        let mut var_width = <f32>::sse_decode(deserializer);
+        let mut var_color = <u32>::sse_decode(deserializer);
+        let mut var_marker = <bool>::sse_decode(deserializer);
+        return crate::api::onenote::OnenoteStroke {
+            points: var_points,
+            width: var_width,
+            color: var_color,
+            marker: var_marker,
+        };
+    }
+}
+
+impl SseDecode for crate::api::onenote::OnenoteText {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_x = <f32>::sse_decode(deserializer);
+        let mut var_y = <f32>::sse_decode(deserializer);
+        let mut var_width = <f32>::sse_decode(deserializer);
+        let mut var_text = <String>::sse_decode(deserializer);
+        let mut var_fontSize = <f32>::sse_decode(deserializer);
+        let mut var_color = <u32>::sse_decode(deserializer);
+        return crate::api::onenote::OnenoteText {
+            x: var_x,
+            y: var_y,
+            width: var_width,
+            text: var_text,
+            font_size: var_fontSize,
+            color: var_color,
+        };
+    }
+}
+
 impl SseDecode for Option<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1372,18 +1569,19 @@ fn pde_ffi_dispatcher_primary_impl(
         1 => wire__crate__api__info__init_app_impl(port, ptr, rust_vec_len, data_len),
         5 => wire__crate__api__mesh__mesh_fetch_page_impl(port, ptr, rust_vec_len, data_len),
         8 => wire__crate__api__mesh__mesh_prepare_level_impl(port, ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__pdf__pdf_close_impl(port, ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__pdf__pdf_export_add_page_impl(port, ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__pdf__pdf_export_begin_impl(port, ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__pdf__pdf_export_discard_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__pdf__pdf_export_plan_impl(port, ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__pdf__pdf_export_save_impl(port, ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__pdf__pdf_init_impl(port, ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__pdf__pdf_is_encrypted_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__pdf__pdf_open_impl(port, ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__pdf__pdf_render_impl(port, ptr, rust_vec_len, data_len),
-        25 => wire__crate__api__pdf__pdf_render_jpeg_impl(port, ptr, rust_vec_len, data_len),
-        26 => wire__crate__api__pdf__pdf_save_decrypted_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__onenote__onenote_read_impl(port, ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__pdf__pdf_close_impl(port, ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__pdf__pdf_export_add_page_impl(port, ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__pdf__pdf_export_begin_impl(port, ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__pdf__pdf_export_discard_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__pdf__pdf_export_plan_impl(port, ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__pdf__pdf_export_save_impl(port, ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__pdf__pdf_init_impl(port, ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__pdf__pdf_is_encrypted_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__pdf__pdf_open_impl(port, ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__pdf__pdf_render_impl(port, ptr, rust_vec_len, data_len),
+        26 => wire__crate__api__pdf__pdf_render_jpeg_impl(port, ptr, rust_vec_len, data_len),
+        27 => wire__crate__api__pdf__pdf_save_decrypted_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1407,7 +1605,7 @@ fn pde_ffi_dispatcher_sync_impl(
         12 => wire__crate__api__mesh__mesh_set_coarse_overview_impl(ptr, rust_vec_len, data_len),
         13 => wire__crate__api__mesh__mesh_set_hidden_impl(ptr, rust_vec_len, data_len),
         14 => wire__crate__api__mesh__mesh_stroke_impl(ptr, rust_vec_len, data_len),
-        27 => wire__crate__api__info__renderer_version_impl(ptr, rust_vec_len, data_len),
+        28 => wire__crate__api__info__renderer_version_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1559,6 +1757,145 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::mesh::MeshStroke>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::onenote::OnenoteImage {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.bytes.into_into_dart().into_dart(),
+            self.x.into_into_dart().into_dart(),
+            self.y.into_into_dart().into_dart(),
+            self.width.into_into_dart().into_dart(),
+            self.height.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::onenote::OnenoteImage
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::onenote::OnenoteImage>
+    for crate::api::onenote::OnenoteImage
+{
+    fn into_into_dart(self) -> crate::api::onenote::OnenoteImage {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::onenote::OnenoteNote {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.pages.into_into_dart().into_dart(),
+            self.skipped.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::onenote::OnenoteNote
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::onenote::OnenoteNote>
+    for crate::api::onenote::OnenoteNote
+{
+    fn into_into_dart(self) -> crate::api::onenote::OnenoteNote {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::onenote::OnenotePage {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.title.into_into_dart().into_dart(),
+            self.width.into_into_dart().into_dart(),
+            self.height.into_into_dart().into_dart(),
+            self.strokes.into_into_dart().into_dart(),
+            self.images.into_into_dart().into_dart(),
+            self.texts.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::onenote::OnenotePage
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::onenote::OnenotePage>
+    for crate::api::onenote::OnenotePage
+{
+    fn into_into_dart(self) -> crate::api::onenote::OnenotePage {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::onenote::OnenoteSkipped {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.kind.into_into_dart().into_dart(),
+            self.count.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::onenote::OnenoteSkipped
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::onenote::OnenoteSkipped>
+    for crate::api::onenote::OnenoteSkipped
+{
+    fn into_into_dart(self) -> crate::api::onenote::OnenoteSkipped {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::onenote::OnenoteStroke {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.points.into_into_dart().into_dart(),
+            self.width.into_into_dart().into_dart(),
+            self.color.into_into_dart().into_dart(),
+            self.marker.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::onenote::OnenoteStroke
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::onenote::OnenoteStroke>
+    for crate::api::onenote::OnenoteStroke
+{
+    fn into_into_dart(self) -> crate::api::onenote::OnenoteStroke {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::onenote::OnenoteText {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.x.into_into_dart().into_dart(),
+            self.y.into_into_dart().into_dart(),
+            self.width.into_into_dart().into_dart(),
+            self.text.into_into_dart().into_dart(),
+            self.font_size.into_into_dart().into_dart(),
+            self.color.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::onenote::OnenoteText
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::onenote::OnenoteText>
+    for crate::api::onenote::OnenoteText
+{
+    fn into_into_dart(self) -> crate::api::onenote::OnenoteText {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::pdf::PdfError {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -1705,6 +2042,56 @@ impl SseEncode for Vec<crate::api::mesh::MeshStroke> {
     }
 }
 
+impl SseEncode for Vec<crate::api::onenote::OnenoteImage> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::onenote::OnenoteImage>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::onenote::OnenotePage> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::onenote::OnenotePage>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::onenote::OnenoteSkipped> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::onenote::OnenoteSkipped>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::onenote::OnenoteStroke> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::onenote::OnenoteStroke>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::onenote::OnenoteText> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::onenote::OnenoteText>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<f32> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1791,6 +2178,67 @@ impl SseEncode for crate::api::mesh::MeshStroke {
         <u32>::sse_encode(self.solid_from, serializer);
         <bool>::sse_encode(self.pencil, serializer);
         <Vec<f32>>::sse_encode(self.points, serializer);
+    }
+}
+
+impl SseEncode for crate::api::onenote::OnenoteImage {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<u8>>::sse_encode(self.bytes, serializer);
+        <f32>::sse_encode(self.x, serializer);
+        <f32>::sse_encode(self.y, serializer);
+        <f32>::sse_encode(self.width, serializer);
+        <f32>::sse_encode(self.height, serializer);
+    }
+}
+
+impl SseEncode for crate::api::onenote::OnenoteNote {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<crate::api::onenote::OnenotePage>>::sse_encode(self.pages, serializer);
+        <Vec<crate::api::onenote::OnenoteSkipped>>::sse_encode(self.skipped, serializer);
+    }
+}
+
+impl SseEncode for crate::api::onenote::OnenotePage {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.title, serializer);
+        <f32>::sse_encode(self.width, serializer);
+        <f32>::sse_encode(self.height, serializer);
+        <Vec<crate::api::onenote::OnenoteStroke>>::sse_encode(self.strokes, serializer);
+        <Vec<crate::api::onenote::OnenoteImage>>::sse_encode(self.images, serializer);
+        <Vec<crate::api::onenote::OnenoteText>>::sse_encode(self.texts, serializer);
+    }
+}
+
+impl SseEncode for crate::api::onenote::OnenoteSkipped {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.kind, serializer);
+        <u32>::sse_encode(self.count, serializer);
+    }
+}
+
+impl SseEncode for crate::api::onenote::OnenoteStroke {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<f32>>::sse_encode(self.points, serializer);
+        <f32>::sse_encode(self.width, serializer);
+        <u32>::sse_encode(self.color, serializer);
+        <bool>::sse_encode(self.marker, serializer);
+    }
+}
+
+impl SseEncode for crate::api::onenote::OnenoteText {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <f32>::sse_encode(self.x, serializer);
+        <f32>::sse_encode(self.y, serializer);
+        <f32>::sse_encode(self.width, serializer);
+        <String>::sse_encode(self.text, serializer);
+        <f32>::sse_encode(self.font_size, serializer);
+        <u32>::sse_encode(self.color, serializer);
     }
 }
 

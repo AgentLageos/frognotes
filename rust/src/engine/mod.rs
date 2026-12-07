@@ -11,5 +11,6 @@ pub mod geometry;
 pub mod marker;
 pub mod mesh;
 pub mod mesh_page;
+pub mod onenote;
 pub mod pdf;
 pub mod pdf_export;

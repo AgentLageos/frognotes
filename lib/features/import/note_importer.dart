@@ -9,6 +9,7 @@ import '../editor/data/document_file.dart';
 import '../editor/models/page/document_model.dart';
 import '../editor/models/page/page_model.dart';
 import 'formats/goodnotes_importer.dart';
+import 'formats/onenote_importer.dart';
 import 'formats/write_importer.dart';
 
 /// Import of notes from other apps' file formats.
@@ -23,6 +24,7 @@ import 'formats/write_importer.dart';
 const List<NoteFormatImporter> noteImporters = [
   GoodnotesImporter(),
   WriteImporter(),
+  OnenoteImporter(),
 ];
 
 /// The importer for the file at [path] (by extension), or null if no format matches.
@@ -37,7 +39,8 @@ NoteFormatImporter? noteImporterFor(String path) {
 /// Translates one foreign note format into frognotes pages.
 ///
 /// Implementations are stateless (const) and pure: [convert] gets the whole file and runs in a
-/// background isolate, so it must not use Flutter bindings, plugins or the file system.
+/// background isolate, so it must not use Flutter bindings, plugins or the file system. Formats
+/// read by the Rust library override [importFile] instead.
 abstract class NoteFormatImporter {
   const NoteFormatImporter();
 
@@ -51,6 +54,13 @@ abstract class NoteFormatImporter {
   /// the bytes are not a readable file of this format. Content that can't be converted is left
   /// out and counted in [ImportedNote.skipped] instead of failing the import.
   ImportedNote convert(Uint8List bytes, {required String title});
+
+  /// Reads the file at [path] as a note titled [title]: by default its bytes through [convert]
+  /// in a background isolate.
+  Future<ImportedNote> importFile(String path, {required String title}) async {
+    final bytes = await File(path).readAsBytes();
+    return Isolate.run(() => convert(bytes, title: title), debugName: 'importNote');
+  }
 }
 
 /// A file that couldn't be read as its format.
@@ -90,9 +100,8 @@ typedef NoteImportResult = ({String notePath, int pageCount, Map<String, int> sk
 Future<NoteImportResult> importNote(String path, {PageModel? defaultPage}) async {
   final importer = noteImporterFor(path);
   if (importer == null) throw NoteImportException('Unsupported file type: ${p.extension(path)}');
-  final bytes = await File(path).readAsBytes();
   final title = p.basenameWithoutExtension(path);
-  final note = await Isolate.run(() => importer.convert(bytes, title: title), debugName: 'importNote');
+  final note = await importer.importFile(path, title: title);
   print('note_import: $path (${importer.formatName}): ${note.pages.length} pages, ${note.pdfs.length} PDFs'
       '${note.skipped.isEmpty ? '' : ', skipped ${note.skipped}'}');
   final notePath = await freeNotePath(path);

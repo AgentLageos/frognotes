@@ -5,6 +5,7 @@
 
 import 'api/info.dart';
 import 'api/mesh.dart';
+import 'api/onenote.dart';
 import 'api/pdf.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -68,7 +69,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 500139625;
+  int get rustContentHash => -234670511;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -143,6 +144,8 @@ abstract class RustLibApi extends BaseApi {
     required MeshStroke stroke,
     required int level,
   });
+
+  Future<OnenoteNote> crateApiOnenoteOnenoteRead({required String path});
 
   Future<void> crateApiPdfPdfClose({required PlatformInt64 handle});
 
@@ -631,6 +634,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<OnenoteNote> crateApiOnenoteOnenoteRead({required String path}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(path, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 15,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_onenote_note,
+          decodeErrorData: sse_decode_String,
+        ),
+        constMeta: kCrateApiOnenoteOnenoteReadConstMeta,
+        argValues: [path],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiOnenoteOnenoteReadConstMeta =>
+      const TaskConstMeta(debugName: "onenote_read", argNames: ["path"]);
+
+  @override
   Future<void> crateApiPdfPdfClose({required PlatformInt64 handle}) {
     return handler.executeNormal(
       NormalTask(
@@ -640,7 +671,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 15,
+            funcId: 16,
             port: port_,
           );
         },
@@ -674,7 +705,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 16,
+            funcId: 17,
             port: port_,
           );
         },
@@ -704,7 +735,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 17,
+            funcId: 18,
             port: port_,
           );
         },
@@ -732,7 +763,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 18,
+            funcId: 19,
             port: port_,
           );
         },
@@ -767,7 +798,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 19,
+            funcId: 20,
             port: port_,
           );
         },
@@ -801,7 +832,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 20,
+            funcId: 21,
             port: port_,
           );
         },
@@ -831,7 +862,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 21,
+            funcId: 22,
             port: port_,
           );
         },
@@ -859,7 +890,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 22,
+            funcId: 23,
             port: port_,
           );
         },
@@ -895,7 +926,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 23,
+            funcId: 24,
             port: port_,
           );
         },
@@ -941,7 +972,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 24,
+            funcId: 25,
             port: port_,
           );
         },
@@ -990,7 +1021,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 25,
+            funcId: 26,
             port: port_,
           );
         },
@@ -1022,7 +1053,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 26,
+            funcId: 27,
             port: port_,
           );
         },
@@ -1049,7 +1080,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 27)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 28)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -1195,6 +1226,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<OnenoteImage> dco_decode_list_onenote_image(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_onenote_image).toList();
+  }
+
+  @protected
+  List<OnenotePage> dco_decode_list_onenote_page(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_onenote_page).toList();
+  }
+
+  @protected
+  List<OnenoteSkipped> dco_decode_list_onenote_skipped(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_onenote_skipped).toList();
+  }
+
+  @protected
+  List<OnenoteStroke> dco_decode_list_onenote_stroke(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_onenote_stroke).toList();
+  }
+
+  @protected
+  List<OnenoteText> dco_decode_list_onenote_text(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_onenote_text).toList();
+  }
+
+  @protected
   Float32List dco_decode_list_prim_f_32_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Float32List;
@@ -1278,6 +1339,91 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       solidFrom: dco_decode_u_32(arr[6]),
       pencil: dco_decode_bool(arr[7]),
       points: dco_decode_list_prim_f_32_strict(arr[8]),
+    );
+  }
+
+  @protected
+  OnenoteImage dco_decode_onenote_image(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return OnenoteImage(
+      bytes: dco_decode_list_prim_u_8_strict(arr[0]),
+      x: dco_decode_f_32(arr[1]),
+      y: dco_decode_f_32(arr[2]),
+      width: dco_decode_f_32(arr[3]),
+      height: dco_decode_f_32(arr[4]),
+    );
+  }
+
+  @protected
+  OnenoteNote dco_decode_onenote_note(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return OnenoteNote(
+      pages: dco_decode_list_onenote_page(arr[0]),
+      skipped: dco_decode_list_onenote_skipped(arr[1]),
+    );
+  }
+
+  @protected
+  OnenotePage dco_decode_onenote_page(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return OnenotePage(
+      title: dco_decode_String(arr[0]),
+      width: dco_decode_f_32(arr[1]),
+      height: dco_decode_f_32(arr[2]),
+      strokes: dco_decode_list_onenote_stroke(arr[3]),
+      images: dco_decode_list_onenote_image(arr[4]),
+      texts: dco_decode_list_onenote_text(arr[5]),
+    );
+  }
+
+  @protected
+  OnenoteSkipped dco_decode_onenote_skipped(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return OnenoteSkipped(
+      kind: dco_decode_String(arr[0]),
+      count: dco_decode_u_32(arr[1]),
+    );
+  }
+
+  @protected
+  OnenoteStroke dco_decode_onenote_stroke(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return OnenoteStroke(
+      points: dco_decode_list_prim_f_32_strict(arr[0]),
+      width: dco_decode_f_32(arr[1]),
+      color: dco_decode_u_32(arr[2]),
+      marker: dco_decode_bool(arr[3]),
+    );
+  }
+
+  @protected
+  OnenoteText dco_decode_onenote_text(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return OnenoteText(
+      x: dco_decode_f_32(arr[0]),
+      y: dco_decode_f_32(arr[1]),
+      width: dco_decode_f_32(arr[2]),
+      text: dco_decode_String(arr[3]),
+      fontSize: dco_decode_f_32(arr[4]),
+      color: dco_decode_u_32(arr[5]),
     );
   }
 
@@ -1524,6 +1670,72 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<OnenoteImage> sse_decode_list_onenote_image(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <OnenoteImage>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_onenote_image(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<OnenotePage> sse_decode_list_onenote_page(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <OnenotePage>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_onenote_page(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<OnenoteSkipped> sse_decode_list_onenote_skipped(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <OnenoteSkipped>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_onenote_skipped(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<OnenoteStroke> sse_decode_list_onenote_stroke(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <OnenoteStroke>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_onenote_stroke(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<OnenoteText> sse_decode_list_onenote_text(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <OnenoteText>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_onenote_text(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   Float32List sse_decode_list_prim_f_32_strict(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
@@ -1625,6 +1837,92 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       solidFrom: var_solidFrom,
       pencil: var_pencil,
       points: var_points,
+    );
+  }
+
+  @protected
+  OnenoteImage sse_decode_onenote_image(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_bytes = sse_decode_list_prim_u_8_strict(deserializer);
+    var var_x = sse_decode_f_32(deserializer);
+    var var_y = sse_decode_f_32(deserializer);
+    var var_width = sse_decode_f_32(deserializer);
+    var var_height = sse_decode_f_32(deserializer);
+    return OnenoteImage(
+      bytes: var_bytes,
+      x: var_x,
+      y: var_y,
+      width: var_width,
+      height: var_height,
+    );
+  }
+
+  @protected
+  OnenoteNote sse_decode_onenote_note(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_pages = sse_decode_list_onenote_page(deserializer);
+    var var_skipped = sse_decode_list_onenote_skipped(deserializer);
+    return OnenoteNote(pages: var_pages, skipped: var_skipped);
+  }
+
+  @protected
+  OnenotePage sse_decode_onenote_page(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_title = sse_decode_String(deserializer);
+    var var_width = sse_decode_f_32(deserializer);
+    var var_height = sse_decode_f_32(deserializer);
+    var var_strokes = sse_decode_list_onenote_stroke(deserializer);
+    var var_images = sse_decode_list_onenote_image(deserializer);
+    var var_texts = sse_decode_list_onenote_text(deserializer);
+    return OnenotePage(
+      title: var_title,
+      width: var_width,
+      height: var_height,
+      strokes: var_strokes,
+      images: var_images,
+      texts: var_texts,
+    );
+  }
+
+  @protected
+  OnenoteSkipped sse_decode_onenote_skipped(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_kind = sse_decode_String(deserializer);
+    var var_count = sse_decode_u_32(deserializer);
+    return OnenoteSkipped(kind: var_kind, count: var_count);
+  }
+
+  @protected
+  OnenoteStroke sse_decode_onenote_stroke(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_points = sse_decode_list_prim_f_32_strict(deserializer);
+    var var_width = sse_decode_f_32(deserializer);
+    var var_color = sse_decode_u_32(deserializer);
+    var var_marker = sse_decode_bool(deserializer);
+    return OnenoteStroke(
+      points: var_points,
+      width: var_width,
+      color: var_color,
+      marker: var_marker,
+    );
+  }
+
+  @protected
+  OnenoteText sse_decode_onenote_text(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_x = sse_decode_f_32(deserializer);
+    var var_y = sse_decode_f_32(deserializer);
+    var var_width = sse_decode_f_32(deserializer);
+    var var_text = sse_decode_String(deserializer);
+    var var_fontSize = sse_decode_f_32(deserializer);
+    var var_color = sse_decode_u_32(deserializer);
+    return OnenoteText(
+      x: var_x,
+      y: var_y,
+      width: var_width,
+      text: var_text,
+      fontSize: var_fontSize,
+      color: var_color,
     );
   }
 
@@ -1862,6 +2160,66 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_onenote_image(
+    List<OnenoteImage> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_onenote_image(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_onenote_page(
+    List<OnenotePage> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_onenote_page(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_onenote_skipped(
+    List<OnenoteSkipped> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_onenote_skipped(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_onenote_stroke(
+    List<OnenoteStroke> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_onenote_stroke(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_onenote_text(
+    List<OnenoteText> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_onenote_text(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_prim_f_32_strict(
     Float32List self,
     SseSerializer serializer,
@@ -1957,6 +2315,64 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.solidFrom, serializer);
     sse_encode_bool(self.pencil, serializer);
     sse_encode_list_prim_f_32_strict(self.points, serializer);
+  }
+
+  @protected
+  void sse_encode_onenote_image(OnenoteImage self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_u_8_strict(self.bytes, serializer);
+    sse_encode_f_32(self.x, serializer);
+    sse_encode_f_32(self.y, serializer);
+    sse_encode_f_32(self.width, serializer);
+    sse_encode_f_32(self.height, serializer);
+  }
+
+  @protected
+  void sse_encode_onenote_note(OnenoteNote self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_onenote_page(self.pages, serializer);
+    sse_encode_list_onenote_skipped(self.skipped, serializer);
+  }
+
+  @protected
+  void sse_encode_onenote_page(OnenotePage self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.title, serializer);
+    sse_encode_f_32(self.width, serializer);
+    sse_encode_f_32(self.height, serializer);
+    sse_encode_list_onenote_stroke(self.strokes, serializer);
+    sse_encode_list_onenote_image(self.images, serializer);
+    sse_encode_list_onenote_text(self.texts, serializer);
+  }
+
+  @protected
+  void sse_encode_onenote_skipped(
+    OnenoteSkipped self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.kind, serializer);
+    sse_encode_u_32(self.count, serializer);
+  }
+
+  @protected
+  void sse_encode_onenote_stroke(OnenoteStroke self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_prim_f_32_strict(self.points, serializer);
+    sse_encode_f_32(self.width, serializer);
+    sse_encode_u_32(self.color, serializer);
+    sse_encode_bool(self.marker, serializer);
+  }
+
+  @protected
+  void sse_encode_onenote_text(OnenoteText self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_32(self.x, serializer);
+    sse_encode_f_32(self.y, serializer);
+    sse_encode_f_32(self.width, serializer);
+    sse_encode_String(self.text, serializer);
+    sse_encode_f_32(self.fontSize, serializer);
+    sse_encode_u_32(self.color, serializer);
   }
 
   @protected

@@ -5,6 +5,7 @@
 
 import 'api/info.dart';
 import 'api/mesh.dart';
+import 'api/onenote.dart';
 import 'api/pdf.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -69,6 +70,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MeshStroke> dco_decode_list_mesh_stroke(dynamic raw);
 
   @protected
+  List<OnenoteImage> dco_decode_list_onenote_image(dynamic raw);
+
+  @protected
+  List<OnenotePage> dco_decode_list_onenote_page(dynamic raw);
+
+  @protected
+  List<OnenoteSkipped> dco_decode_list_onenote_skipped(dynamic raw);
+
+  @protected
+  List<OnenoteStroke> dco_decode_list_onenote_stroke(dynamic raw);
+
+  @protected
+  List<OnenoteText> dco_decode_list_onenote_text(dynamic raw);
+
+  @protected
   Float32List dco_decode_list_prim_f_32_strict(dynamic raw);
 
   @protected
@@ -94,6 +110,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MeshStroke dco_decode_mesh_stroke(dynamic raw);
+
+  @protected
+  OnenoteImage dco_decode_onenote_image(dynamic raw);
+
+  @protected
+  OnenoteNote dco_decode_onenote_note(dynamic raw);
+
+  @protected
+  OnenotePage dco_decode_onenote_page(dynamic raw);
+
+  @protected
+  OnenoteSkipped dco_decode_onenote_skipped(dynamic raw);
+
+  @protected
+  OnenoteStroke dco_decode_onenote_stroke(dynamic raw);
+
+  @protected
+  OnenoteText dco_decode_onenote_text(dynamic raw);
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
@@ -178,6 +212,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MeshStroke> sse_decode_list_mesh_stroke(SseDeserializer deserializer);
 
   @protected
+  List<OnenoteImage> sse_decode_list_onenote_image(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<OnenotePage> sse_decode_list_onenote_page(SseDeserializer deserializer);
+
+  @protected
+  List<OnenoteSkipped> sse_decode_list_onenote_skipped(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<OnenoteStroke> sse_decode_list_onenote_stroke(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<OnenoteText> sse_decode_list_onenote_text(SseDeserializer deserializer);
+
+  @protected
   Float32List sse_decode_list_prim_f_32_strict(SseDeserializer deserializer);
 
   @protected
@@ -203,6 +258,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   MeshStroke sse_decode_mesh_stroke(SseDeserializer deserializer);
+
+  @protected
+  OnenoteImage sse_decode_onenote_image(SseDeserializer deserializer);
+
+  @protected
+  OnenoteNote sse_decode_onenote_note(SseDeserializer deserializer);
+
+  @protected
+  OnenotePage sse_decode_onenote_page(SseDeserializer deserializer);
+
+  @protected
+  OnenoteSkipped sse_decode_onenote_skipped(SseDeserializer deserializer);
+
+  @protected
+  OnenoteStroke sse_decode_onenote_stroke(SseDeserializer deserializer);
+
+  @protected
+  OnenoteText sse_decode_onenote_text(SseDeserializer deserializer);
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
@@ -312,6 +385,36 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_onenote_image(
+    List<OnenoteImage> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_onenote_page(
+    List<OnenotePage> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_onenote_skipped(
+    List<OnenoteSkipped> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_onenote_stroke(
+    List<OnenoteStroke> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_onenote_text(
+    List<OnenoteText> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_prim_f_32_strict(
     Float32List self,
     SseSerializer serializer,
@@ -355,6 +458,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_mesh_stroke(MeshStroke self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_onenote_image(OnenoteImage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_onenote_note(OnenoteNote self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_onenote_page(OnenotePage self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_onenote_skipped(
+    OnenoteSkipped self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_onenote_stroke(OnenoteStroke self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_onenote_text(OnenoteText self, SseSerializer serializer);
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
