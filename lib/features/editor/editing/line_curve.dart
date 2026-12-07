@@ -76,7 +76,7 @@ class LineCurve {
 
   /// Whether lines of this tool get handles after drawing (curves, dashed and dotted lines).
   static bool editable(LineTool tool) =>
-      tool.line == LineType.sine || tool.line == LineType.zigzag || tool.style != LineStyle.solid;
+      tool.line != LineType.arc && (tool.line == LineType.sine || tool.line == LineType.zigzag || tool.style != LineStyle.solid);
 
   bool get _wave => type == LineType.sine || type == LineType.zigzag;
 
@@ -134,6 +134,7 @@ class LineCurve {
         final base = end - axis * head;
         return [start, end, base + normal * head, end, base - normal * head];
       case LineType.line:
+      case LineType.arc: // drawn as an ArcCurve, never as a LineCurve
         return [start, end];
     }
   }

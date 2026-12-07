@@ -24,6 +24,8 @@ import '../rendering/pdf_pages.dart';
 import '../rendering/pencil_grain.dart';
 import 'laser_trail.dart';
 import '../editing/line_curve.dart';
+import '../editing/arc_curve.dart';
+import '../models/tools/line_tool.dart' show ArcMode;
 
 
 /// The strokes drawn above the page while the user works: strokes being drawn, committed strokes
@@ -32,8 +34,10 @@ import '../editing/line_curve.dart';
 /// [changed] on pen moves: only the live layer repaints, the page layer and the page widget are
 /// not rebuilt (R9-03).
 class LiveStrokes extends ChangeNotifier {
-  LiveStrokes({required this.active, required this.laser, required this.selection, LineCurve? Function()? curve})
-      : curve = curve ?? _noCurve;
+  LiveStrokes({required this.active, required this.laser, required this.selection, LineCurve? Function()? curve,
+      ArcCurve? Function()? arc})
+      : curve = curve ?? _noCurve,
+        arc = arc ?? _noArc;
 
   final List<Stroke> Function() active;
   final List<LaserTrace> Function() laser;
@@ -42,6 +46,11 @@ class LiveStrokes extends ChangeNotifier {
   final LineCurve? Function() curve;
 
   static LineCurve? _noCurve() => null;
+
+  /// A line tool arc being defined or edited (its guide circle and handles are shown), or null.
+  final ArcCurve? Function() arc;
+
+  static ArcCurve? _noArc() => null;
 
   /// Markers among [active] (ET-02). With the mesh renderer the page layer draws them (under the
   /// ink), so it repaints with [markerChanges] while there are any.
@@ -553,6 +562,50 @@ class LivePainter extends CustomPainter {
     _paintLaser(canvas, live.laser());
     final curve = live.curve();
     if (curve != null) _paintCurveHandles(canvas, curve);
+    final arc = live.arc();
+    if (arc != null) _paintArcHandles(canvas, arc);
+  }
+
+  /// An arc of the line tool: its circle as a hairline guide (with the centre marked, and the
+  /// radius in centre mode), the defining points and the arc's ends as thin crosshairs whose
+  /// middle stays open, so the exact spot (and the line under it) can be seen while aiming. Only
+  /// the drawing is small: they are grabbed within the hit radius as before.
+  void _paintArcHandles(Canvas canvas, ArcCurve arc) {
+    final guide = Paint()
+      ..color = _handleColor.withValues(alpha: 0.5)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.1;
+    final mark = Paint()
+      ..color = _handleColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 0.12;
+    final circle = arc.circle;
+    if (circle != null) {
+      canvas.drawCircle(circle.center, circle.radius, guide);
+      if (arc.mode == ArcMode.center) {
+        canvas.drawLine(arc.anchors[0], arc.anchors[1], guide);
+      } else {
+        _crosshair(canvas, circle.center, guide);
+      }
+    }
+    for (final at in arc.anchors) {
+      _crosshair(canvas, at, mark);
+    }
+    arc.handles().forEach((handle, at) {
+      if (handle == ArcHandle.start || handle == ArcHandle.end) {
+        _crosshair(canvas, at, mark);
+        canvas.drawCircle(at, 0.25, Paint()..color = _handleColor);
+      }
+    });
+  }
+
+  /// A crosshair at [at]: a small ring and four ticks, open in the middle.
+  static void _crosshair(Canvas canvas, Offset at, Paint paint) {
+    const gap = 0.35, outer = 1.6;
+    canvas.drawCircle(at, 0.9, paint);
+    for (final d in const [Offset(1, 0), Offset(-1, 0), Offset(0, 1), Offset(0, -1)]) {
+      canvas.drawLine(at + d * gap, at + d * outer, paint);
+    }
   }
 
   static const _handleColor = Color(0xFF2196F3);

@@ -9,6 +9,8 @@ enum LineType {
   arrow,
   sine,
   zigzag,
+  /// A ring segment on a circle defined by [ArcMode] (see ArcCurve).
+  arc,
 }
 extension LineTypeExtension on LineType {
   String toJson() => name;
@@ -24,6 +26,17 @@ enum LineStyle {
 extension LineStyleExtension on LineStyle {
   String toJson() => name;
   static LineStyle fromJson(String? value) => LineStyle.values.firstWhere((e) => e.name == value, orElse: () => LineStyle.solid);
+}
+
+/// How the circle of an arc is defined: by its centre and a point on it, or by three points on it
+/// (useful where the centre is unknown, e.g. on a Smith chart).
+enum ArcMode {
+  center,
+  threePoints,
+}
+extension ArcModeExtension on ArcMode {
+  String toJson() => name;
+  static ArcMode fromJson(String? value) => ArcMode.values.firstWhere((e) => e.name == value, orElse: () => ArcMode.center);
 }
 
 enum LineOrigin {
@@ -48,6 +61,7 @@ class LineTool extends Tool{
   /// Grid for [snapToGrid] (mm); 5 fits a checkered A4 page.
   double gridSize;
   LineStyle style;
+  ArcMode arcMode;
 
   /// Last used curve values (ET-03), in mm: wave height and length, dash length and gap, dot
   /// distance. Set by the curve handles, used for the next curve.
@@ -68,6 +82,7 @@ class LineTool extends Tool{
     bool? snapToGrid,
     double? gridSize,
     LineStyle? style,
+    ArcMode? arcMode,
     double? amplitude,
     double? period,
     double? dashOn,
@@ -82,6 +97,7 @@ class LineTool extends Tool{
         snapToGrid = snapToGrid ?? false,
         gridSize = gridSize ?? 5,
         style = style ?? LineStyle.solid,
+        arcMode = arcMode ?? ArcMode.center,
         amplitude = amplitude ?? 3,
         period = period ?? 10,
         dashOn = dashOn ?? 3,
@@ -98,6 +114,7 @@ class LineTool extends Tool{
     bool? snapToGrid,
     double? gridSize,
     LineStyle? style,
+    ArcMode? arcMode,
     double? amplitude,
     double? period,
     double? dashOn,
@@ -114,6 +131,7 @@ class LineTool extends Tool{
         snapToGrid: snapToGrid ?? this.snapToGrid,
         gridSize: gridSize ?? this.gridSize,
         style: style ?? this.style,
+        arcMode: arcMode ?? this.arcMode,
         amplitude: amplitude ?? this.amplitude,
         period: period ?? this.period,
         dashOn: dashOn ?? this.dashOn,
@@ -135,6 +153,7 @@ class LineTool extends Tool{
     'snapToGrid': snapToGrid,
     'gridSize': gridSize,
     'style': style.toJson(),
+    'arcMode': arcMode.toJson(),
     'amplitude': amplitude,
     'period': period,
     'dashOn': dashOn,
@@ -151,6 +170,7 @@ class LineTool extends Tool{
     snapToGrid: json['snapToGrid'],
     gridSize: (json['gridSize'] as num?)?.toDouble(),
     style: LineStyleExtension.fromJson(json['style']),
+    arcMode: ArcModeExtension.fromJson(json['arcMode']),
     amplitude: (json['amplitude'] as num?)?.toDouble(),
     period: (json['period'] as num?)?.toDouble(),
     dashOn: (json['dashOn'] as num?)?.toDouble(),

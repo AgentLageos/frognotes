@@ -33,6 +33,7 @@ import 'package:frognotes/features/editor/rendering/mesh_page_renderer.dart' sho
 
 import '../models/tools/line_tool.dart';
 import '../editing/line_curve.dart';
+import '../editing/arc_curve.dart';
 import '../editing/fountain_pen.dart';
 import '../editing/scratch_erase.dart';
 import '../editing/shape_recognition.dart';
@@ -119,6 +120,7 @@ class PageWidgetState extends ConsumerState<PageWidget> {
     active: () => [...pendingStrokes, if (!selectionActive) ...activeStrokes, for (final piece in _erasePieces) piece.stroke],
     laser: () => _laser.traces(),
     curve: () => _curveOpen ? _curve : null,
+    arc: () => _arc,
     // a selection being moved is drawn above all pages instead (_carried)
     selection: () => selectionActive && !_carried ? _liveSelection() : null,
   );
@@ -296,6 +298,23 @@ class PageWidgetState extends ConsumerState<PageWidget> {
   /// Handle hit radius (mm), like the selection's.
   static const double _curveHitRadius = 3;
 
+  /// Line tool arc (ring segment): the circle is defined first ([ArcMode]: pen down on the centre
+  /// and drag to the circle, or three taps on it), then a stroke near the shown circle draws the
+  /// arc along it. Defining points and arc ends stay draggable; a touch away from the circle
+  /// commits the arc ([_commitArc], nothing if none was drawn), so does switching tools.
+  ArcCurve? _arc;
+  int _arcStrokeID = 0;
+  /// The pointer acting on the arc, and how.
+  int? _arcPointer;
+  _ArcAction? _arcAction;
+  ArcHandle? _arcHandle;
+  Offset _arcDragFrom = Offset.zero;
+  ArcCurve? _arcBeforeDrag;
+  /// Grid of the arc's tool, if it snaps.
+  double? _arcGrid;
+  /// How close (mm) to the circle a stroke draws the arc; further away a touch commits it.
+  static const double _arcCircleTolerance = 4;
+
   /// Captured for committing an open curve when the widget goes away (ref can't be used then).
   late final DocumentNotifier _documentNotifier = ref.read(documentProvider(docID).notifier);
 
@@ -449,6 +468,13 @@ class PageWidgetState extends ConsumerState<PageWidget> {
     _carrier?.unregister(pageID, this);
     _viewport?.removeListener(_viewChanged);
     _lifecycle.dispose();
+    final arc = _arc;
+    if (arc != null && arc.hasArc && arc.length >= 0.5) {
+      // Leaving the page with an open arc keeps it.
+      unawaited(_documentNotifier.modifyElements(pageID, [arc.toStroke(strokeID: _arcStrokeID)], [], [], []).catchError((Object e) {
+        print('page_widget: committing the open arc failed: $e');
+      }));
+    }
     final curve = _curve;
     if (curve != null && _curveOpen) {
       // Leaving the page with an open curve keeps it (as if tapped next to it).
@@ -485,6 +511,7 @@ class PageWidgetState extends ConsumerState<PageWidget> {
     // Another tool (or the line tool changed in its menu): an open curve is committed.
     ref.listen(editorSetupProvider.select((s) => s[editorIndex].tools[s[editorIndex].toolIndex]), (_, tool) {
       if (_curve != null && (_curveOpen || tool.toolID != _curveToolID)) _commitCurve();
+      if (_arc != null) _commitArc();
       if (tool is! TextTool) _commitText();
     });
     // A colour picked while typing recolours the open text box.
@@ -555,6 +582,11 @@ class PageWidgetState extends ConsumerState<PageWidget> {
                     _curvePointerDown(event);
                     return;
                   }
+                  final current = ref.read(editorSetupProvider.select((s) => s[editorIndex].tools[s[editorIndex].toolIndex]));
+                  if (_takesCurveTouch(event, current) && (_arc != null || current is LineTool && current.line == LineType.arc)) {
+                    _arcPointerDown(event, current);
+                    return;
+                  }
                   if(selectionActive){
                     handleSelectionStart(event, selectedTool);
                     return;
@@ -575,6 +607,9 @@ class PageWidgetState extends ConsumerState<PageWidget> {
                   _pointerMove(event, activePointers.length);
                 },
                 onPointerMove: (event) {_pointerMove(event, activePointers.length);},
+                onPointerCancel: (event) {
+                  if (event.pointer == _arcPointer) _arcPointerUp();
+                },
                 onPointerUp: (event) {
                   if (event.pointer == _textPointer) {
                     _textPointerUp(event);
@@ -654,6 +689,10 @@ class PageWidgetState extends ConsumerState<PageWidget> {
 
   void _pointerMove(PointerEvent event, int activePointers) {
     if (event.pointer == _swallowedPointer) return;
+    if (event.pointer == _arcPointer) {
+      _arcPointerMove(event);
+      return;
+    }
     final curve = _curve;
     final handle = _curveDrag;
     if (curve != null && handle != null && event.pointer == _curveDragPointer) {
@@ -754,7 +793,7 @@ class PageWidgetState extends ConsumerState<PageWidget> {
         addShapePointsToActiveStroke(selectedTool, color, PointModel(pos: localPosition, width: width));
         _live.changed();
       }
-      else if (selectedTool is LineTool) {
+      else if (selectedTool is LineTool && selectedTool.line != LineType.arc) {
         if (LineCurve.editable(selectedTool)) {
           _drawCurve(selectedTool, color, width, localPosition);
         } else {
@@ -794,6 +833,10 @@ class PageWidgetState extends ConsumerState<PageWidget> {
 
 
   Future<void> _pointerUp(PointerEvent event) async {
+    if (event.pointer == _arcPointer) {
+      _arcPointerUp();
+      return;
+    }
     if (event.pointer == _curveDragPointer) {
       _curveDrag = null;
       _curveDragPointer = null;
@@ -2131,6 +2174,100 @@ class PageWidgetState extends ConsumerState<PageWidget> {
     if (mounted) setState(() {});
   }
 
+  Offset _canvasPosition(PointerEvent event) =>
+      (_canvasKey.currentContext!.findRenderObject() as RenderBox).globalToLocal(event.position);
+
+  /// A touch with the arc tool or on an open arc: grabs a handle, places a defining point, starts
+  /// drawing the arc along the circle, or (away from the circle) commits it.
+  void _arcPointerDown(PointerEvent event, Tool tool) {
+    if (_arcPointer != null) _arcPointerUp(); // a pointer whose up never came (cancelled)
+    final pos = _canvasPosition(event);
+    final arc = _arc;
+    if (arc == null) {
+      if (tool is! LineTool) return;
+      final setup = ref.read(editorSetupProvider)[editorIndex];
+      _arcGrid = tool.snapToGrid ? tool.gridSize : null;
+      _arc = ArcCurve.start(tool, ArcCurve.snapToGrid(pos, _arcGrid), setup.colors[setup.colorIndex], setup.widths[setup.widthIndex]);
+      _arcStrokeID = IdGenerator.next();
+      _arcAction = _ArcAction.place;
+    } else if (arc.hit(pos, _curveHitRadius) case final handle?) {
+      _arcAction = _ArcAction.handle;
+      _arcHandle = handle;
+      _arcDragFrom = pos;
+      _arcBeforeDrag = arc;
+    } else if (!arc.complete) {
+      _arc = arc.addAnchor(ArcCurve.snapToGrid(pos, _arcGrid));
+      _arcAction = _ArcAction.place;
+    } else if (arc.nearCircle(pos, _arcCircleTolerance)) {
+      _arc = arc.beginSweep(pos);
+      _arcAction = _ArcAction.sweep;
+    } else {
+      _swallowedPointer = event.pointer;
+      _commitArc();
+      return;
+    }
+    _arcPointer = event.pointer;
+    _showArc();
+  }
+
+  void _arcPointerMove(PointerEvent event) {
+    final arc = _arc;
+    if (arc == null) return;
+    final pos = _canvasPosition(event);
+    _arc = switch (_arcAction) {
+      _ArcAction.place => arc.moveLastAnchor(ArcCurve.snapToGrid(pos, _arcGrid)),
+      _ArcAction.sweep => arc.sweepTo(pos),
+      _ArcAction.handle => arc.drag(_arcHandle!, before: _arcBeforeDrag ?? arc, from: _arcDragFrom, pos: pos, grid: _arcGrid),
+      null => arc,
+    };
+    _showArc();
+  }
+
+  void _arcPointerUp() {
+    final arc = _arc;
+    final action = _arcAction;
+    _arcPointer = null;
+    _arcAction = null;
+    _arcHandle = null;
+    _arcBeforeDrag = null;
+    if (arc == null) return;
+    if (action == _ArcAction.place && arc.mode == ArcMode.center && arc.circle == null) {
+      _arc = null; // a tap without dragging out a radius draws nothing
+    } else if (arc.hasArc && arc.length < 0.5) {
+      _arc = arc.withoutArc(); // a tap on the circle: no arc, the circle stays
+    }
+    _showArc();
+  }
+
+  void _showArc() {
+    final arc = _arc;
+    activeStrokes = arc != null && arc.hasArc ? [arc.toStroke(strokeID: _arcStrokeID)] : [];
+    _live.changed();
+  }
+
+  /// Commits the drawn arc as a plain shape stroke (one undo step); without one only the circle
+  /// guide goes away.
+  void _commitArc() {
+    final arc = _arc;
+    if (arc == null) return;
+    _arc = null;
+    _arcPointer = null;
+    _arcAction = null;
+    _arcHandle = null;
+    _arcBeforeDrag = null;
+    activeStrokes = [];
+    if (arc.hasArc && arc.length >= 0.5) {
+      final stroke = arc.toStroke(strokeID: _arcStrokeID);
+      pendingStrokes = [...pendingStrokes, stroke];
+      unawaited(ref.read(documentProvider(docID).notifier).modifyElements(pageID, [stroke], [], [], []).whenComplete(() {
+        if (!mounted) return;
+        setState(() => pendingStrokes = [for (final s in pendingStrokes) if (!identical(s, stroke)) s]);
+      }));
+    }
+    _live.changed();
+    if (mounted) setState(() {});
+  }
+
   void addLinePointsToActiveStroke(LineTool tool, Color color, PointModel point) {
     final grid = tool.gridSize;
 
@@ -2383,3 +2520,8 @@ class PageWidgetState extends ConsumerState<PageWidget> {
   }
 
 }
+
+
+/// What the pointer on an arc does: places a defining point, draws the arc along the circle, or
+/// drags a handle.
+enum _ArcAction { place, sweep, handle }
