@@ -923,6 +923,30 @@ abstract class AppLocalizations {
   /// **'Zigzag'**
   String get zigzag;
 
+  /// No description provided for @arc.
+  ///
+  /// In en, this message translates to:
+  /// **'Arc'**
+  String get arc;
+
+  /// No description provided for @arc_circle_from.
+  ///
+  /// In en, this message translates to:
+  /// **'Circle from'**
+  String get arc_circle_from;
+
+  /// No description provided for @arc_center_point.
+  ///
+  /// In en, this message translates to:
+  /// **'Center and point on circle'**
+  String get arc_center_point;
+
+  /// No description provided for @arc_three_points.
+  ///
+  /// In en, this message translates to:
+  /// **'Three points on circle'**
+  String get arc_three_points;
+
   /// No description provided for @grid_size.
   ///
   /// In en, this message translates to:

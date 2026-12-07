@@ -168,6 +168,8 @@ class ToolButton extends ConsumerWidget {   //widget for displaying tools
         icon = Icons.waves;
       } else if (tool.line == LineType.zigzag) {
         icon = Icons.show_chart;
+      } else if (tool.line == LineType.arc) {
+        icon = Icons.looks;
       } else {
         icon = Icons.horizontal_rule;
       }

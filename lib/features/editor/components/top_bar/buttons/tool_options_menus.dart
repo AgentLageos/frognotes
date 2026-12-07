@@ -527,6 +527,7 @@ mixin ToolOptionsMenus<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
       LineType line = tool.line;
       LineStyle style = tool.style;
+      ArcMode arcMode = tool.arcMode;
       double gridSize = tool.gridSize;
       LineOrigin lineOrigin = tool.lineOrigin;
       bool snapToGrid = tool.snapToGrid;
@@ -542,7 +543,7 @@ mixin ToolOptionsMenus<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
       void apply() {
         // copyWith keeps the remembered curve values (amplitude, period, spacing)
-        ref.read(editorSetupProvider.notifier).setTool(editorIndex, toolIndex, tool.copyWith(line: line, style: style, lineOrigin: lineOrigin, snapToGrid: snapToGrid, gridSize: gridSize, finger: finger));
+        ref.read(editorSetupProvider.notifier).setTool(editorIndex, toolIndex, tool.copyWith(line: line, style: style, arcMode: arcMode, lineOrigin: lineOrigin, snapToGrid: snapToGrid, gridSize: gridSize, finger: finger));
       }
 
       showMenu(
@@ -581,6 +582,14 @@ mixin ToolOptionsMenus<T extends ConsumerStatefulWidget> on ConsumerState<T> {
                     RadioListTile<LineType>(dense: true, visualDensity: VisualDensity(vertical: -4), value: LineType.arrow, groupValue: line, title: Text(language.arrow), onChanged: (v) {set(() {line = v!;});},),
                     RadioListTile<LineType>(dense: true, visualDensity: VisualDensity(vertical: -4), value: LineType.sine, groupValue: line, title: Text(language.sine), onChanged: (v) {set(() {line = v!;});},),
                     RadioListTile<LineType>(dense: true, visualDensity: VisualDensity(vertical: -4), value: LineType.zigzag, groupValue: line, title: Text(language.zigzag), onChanged: (v) {set(() {line = v!;});},),
+                    RadioListTile<LineType>(dense: true, visualDensity: VisualDensity(vertical: -4), value: LineType.arc, groupValue: line, title: Text(language.arc), onChanged: (v) {set(() {line = v!;});},),
+
+                    if (line == LineType.arc) ...[
+                      const Divider(),
+                      Text(language.arc_circle_from, style: TextStyle(fontWeight: FontWeight.bold),),
+                      RadioListTile<ArcMode>(dense: true, visualDensity: VisualDensity(vertical: -4), value: ArcMode.center, groupValue: arcMode, title: Text(language.arc_center_point), onChanged: (v) {set(() {arcMode = v!;});},),
+                      RadioListTile<ArcMode>(dense: true, visualDensity: VisualDensity(vertical: -4), value: ArcMode.threePoints, groupValue: arcMode, title: Text(language.arc_three_points), onChanged: (v) {set(() {arcMode = v!;});},),
+                    ],
 
                     const Divider(),
 
@@ -593,10 +602,12 @@ mixin ToolOptionsMenus<T extends ConsumerStatefulWidget> on ConsumerState<T> {
 
                     const Divider(),
 
-                    Text(language.shape_origin, style: TextStyle(fontWeight: FontWeight.bold),),
+                    if (line != LineType.arc) ...[
+                      Text(language.shape_origin, style: TextStyle(fontWeight: FontWeight.bold),),
 
-                    RadioListTile<LineOrigin>(dense: true, visualDensity: VisualDensity(vertical: -4), value: LineOrigin.corner, groupValue: lineOrigin, title: Text(language.corner), onChanged: (v) {set(() {lineOrigin = v!;});},),
-                    RadioListTile<LineOrigin>(dense: true, visualDensity: VisualDensity(vertical: -4), value: LineOrigin.center, groupValue: lineOrigin, title: Text(language.center), onChanged: (v) {set(() {lineOrigin = v!;});},),
+                      RadioListTile<LineOrigin>(dense: true, visualDensity: VisualDensity(vertical: -4), value: LineOrigin.corner, groupValue: lineOrigin, title: Text(language.corner), onChanged: (v) {set(() {lineOrigin = v!;});},),
+                      RadioListTile<LineOrigin>(dense: true, visualDensity: VisualDensity(vertical: -4), value: LineOrigin.center, groupValue: lineOrigin, title: Text(language.center), onChanged: (v) {set(() {lineOrigin = v!;});},),
+                    ],
 
 
 

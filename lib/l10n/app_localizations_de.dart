@@ -423,6 +423,18 @@ class AppLocalizationsDe extends AppLocalizations {
   String get zigzag => 'Zickzack';
 
   @override
+  String get arc => 'Kreisbogen';
+
+  @override
+  String get arc_circle_from => 'Kreis über';
+
+  @override
+  String get arc_center_point => 'Mittelpunkt und Punkt auf Kreis';
+
+  @override
+  String get arc_three_points => 'Drei Punkte auf Kreis';
+
+  @override
   String get grid_size => 'Rastergröße';
 
   @override
