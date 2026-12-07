@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#0f1115">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FrogNotes</title>
+<meta name="description" content="FrogNotes is an open-source handwriting app for Android, Linux and Windows: large documents, instant PDF import, plain files you own and tools you set up yourself.">
+<link rel="icon" href="img/icon.png">
+<style>
+:root{color-scheme:dark;--bg:#0f1115;--fg:#e8eaed;--muted:#9aa3ae;--card:#171a21;--line:#262b33;--accent:#1976d2;--accent-fg:#fff;--link:#64b5f6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--link)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header{padding:56px 0 32px;text-align:center}
+header img.logo{width:72px;height:72px;border-radius:16px}
+h1{font-size:2.6rem;margin:12px 0 4px;letter-spacing:-.02em}
+.tag{font-size:1.2rem;color:var(--muted);margin:0 auto 24px;max-width:40em}
+.btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-block;padding:10px 20px;border-radius:999px;text-decoration:none;font-weight:600;border:1px solid var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-fg)}
+.btn.secondary{color:var(--link);border-color:var(--line)}
+.btn:hover{filter:brightness(1.15)}
+.platforms{color:var(--muted);font-size:.9rem;margin-top:14px}
+figure{margin:0}
+.shot{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.hero{margin:8px 0 56px}
+h2{font-size:1.7rem;margin:0 0 20px;letter-spacing:-.01em}
+section{margin:0 0 64px}
+.feature{display:grid;grid-template-columns:1fr;gap:20px;align-items:center;margin-bottom:44px}
+@media (min-width:860px){.feature{grid-template-columns:3fr 2fr;gap:36px}.feature:nth-child(odd) figure{order:2}}
+.feature h3{margin:0 0 8px;font-size:1.3rem}
+.feature p{margin:0 0 8px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.card h3{margin:0 0 6px;font-size:1.05rem}
+.card p{margin:0;color:var(--muted);font-size:.95rem}
+ul.docs{list-style:none;padding:0;margin:0}
+ul.docs li{padding:10px 0;border-bottom:1px solid var(--line)}
+ul.docs li span{color:var(--muted)}
+footer{border-top:1px solid var(--line);padding:24px 0 40px;color:var(--muted);font-size:.9rem;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <img class="logo" src="img/icon.png" alt="" width="72" height="72">
+  <h1>FrogNotes</h1>
+  <p class="tag">An open-source handwriting app for people who write a lot. It handles huge documents and PDFs, keeps your notes as plain files, and lets you set up every tool yourself.</p>
+  <div class="btns">
+    <a class="btn primary" href="https://github.com/AgentLageos/frognotes/releases">Download</a>
+    <a class="btn secondary" href="https://github.com/AgentLageos/frognotes/blob/master/docs/architecture/README.md">Documentation</a>
+    <a class="btn secondary" href="https://github.com/AgentLageos/frognotes">Source on GitHub</a>
+  </div>
+  <p class="platforms">Android · Linux · Windows &nbsp;·&nbsp; free and MIT licensed &nbsp;·&nbsp; alpha</p>
+</header>
+
+<figure class="hero">
+  <img class="shot" src="img/editor.webp" width="1440" height="852" alt="The FrogNotes editor: a handwritten Bode plot on a dotted page, with tabs and the tool bar">
+</figure>
+
+<section>
+  <h2>What makes it different</h2>
+
+  <div class="feature">
+    <figure><img class="shot" src="img/pdf.webp" width="1440" height="852" loading="lazy" alt="Lecture slides imported from a PDF, with marker and handwritten notes"></figure>
+    <div>
+      <h3>Large documents and PDFs, without waiting</h3>
+      <p>Only the pages around the one you're on are loaded, so a document can have as many pages as you need. Ink is drawn on the GPU and stays sharp at every zoom level, with no blurry tiles.</p>
+      <p>PDFs are stored unchanged inside the note and rendered when shown. A 369-page, 22&nbsp;MB PDF imports in about two seconds, and password-protected PDFs import too.</p>
+    </div>
+  </div>
+
+  <div class="feature">
+    <figure><img class="shot" src="img/tools.webp" width="1440" height="852" loading="lazy" alt="The pen options: pen type, shape recognition, scratch to erase and finger drawing"></figure>
+    <div>
+      <h3>Tools you set up yourself</h3>
+      <p>Add as many pens, markers, pencils and erasers as you like, each with its own colour, width and pressure curve. Finger drawing can be switched on per tool.</p>
+      <p>Markers merge where they overlap and sit under the ink, like a real highlighter. Hold the pen still at the end of a stroke and a rough circle, rectangle or line turns into a clean shape.</p>
+    </div>
+  </div>
+
+  <div class="feature">
+    <figure><img class="shot" src="img/diagrams.webp" width="1440" height="852" loading="lazy" alt="A Smith chart page with ink, and the diagram tool menu"></figure>
+    <div>
+      <h3>Diagrams and curves for engineering notes</h3>
+      <p>The diagram tool places axes, semi-log and log-log plots, Bode, polar and pole-zero diagrams with one tap. Smith charts and full-page log or polar paper go in as pages of their own.</p>
+      <p>The line tool also draws arrows, sine and zigzag curves, solid, dashed or dotted, and you adjust them with handles before they're committed.</p>
+    </div>
+  </div>
+
+  <div class="feature">
+    <figure><img class="shot" src="img/files.webp" width="1440" height="852" loading="lazy" alt="The file manager: folders and notes with thumbnails"></figure>
+    <div>
+      <h3>Your notes are your files</h3>
+      <p>Notes are plain files in a folder you pick, not entries in a closed library. The <code>.bnf</code> format is open and documented, and saving is crash-safe.</p>
+      <p>Backup mirrors the notes folder into any folder, so Syncthing, Nextcloud or a USB stick works as sync. You can import GoodNotes and Stylus Labs Write notebooks and export to PDF with vector ink.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Also included</h2>
+  <div class="grid">
+    <div class="card"><h3>Tabs</h3><p>Open several documents side by side. They're reopened at the same page and zoom the next time you start the app.</p></div>
+    <div class="card"><h3>Page grid</h3><p>Thumbnails of every page. Go to a page, reorder, duplicate, insert or delete pages.</p></div>
+    <div class="card"><h3>Selection</h3><p>Lasso or rectangle. Move, rotate, scale, recolour or copy, and drag a selection onto another page.</p></div>
+    <div class="card"><h3>Eraser and laser</h3><p>Erase whole strokes or cut them, with a round or square tip. The laser pointer fades, trails or disappears instantly.</p></div>
+    <div class="card"><h3>Text and images</h3><p>Typed text boxes and pictures on the page, movable and scalable like ink.</p></div>
+    <div class="card"><h3>Pages and themes</h3><p>Blank, lined or dotted pages in any colour, a dark mode and colour theme presets.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Documentation</h2>
+  <ul class="docs">
+    <li><a href="https://github.com/AgentLageos/frognotes#readme">README</a><span>: downloads, building from source</span></li>
+    <li><a href="https://github.com/AgentLageos/frognotes/blob/master/docs/architecture/README.md">Architecture</a><span>: renderer, Dart ↔ Rust bridge, storage, editor UI</span></li>
+    <li><a href="https://github.com/AgentLageos/frognotes/blob/master/docs/bnf-format.md"><code>.bnf</code> file format</a><span>: the open note format</span></li>
+    <li><a href="https://github.com/AgentLageos/frognotes/blob/master/docs/feature-benchmark.md">Feature benchmark</a><span>: what's there and what's missing</span></li>
+    <li><a href="https://github.com/AgentLageos/frognotes/blob/master/ROADMAP.md">Roadmap</a></li>
+  </ul>
+</section>
+
+</div>
+<footer>
+  <div class="wrap">FrogNotes is free software under the <a href="https://github.com/AgentLageos/frognotes/blob/master/LICENSE">MIT License</a>.</div>
+</footer>
+</body>
+</html>
