@@ -12,6 +12,9 @@ i_overlay = "9.2.1"
 i_triangle = "0.51.0"
 jpeg-encoder = "0.6"
 libloading = "0.8"
+# OneNote import (MPL-2.0). `onepkg`: notebook packages (CAB archives, `cab` crate, MIT).
+onenote_parser = { version = "2.1", features = ["onepkg"] }
+typed-path = "0.12"
 
 [dev-dependencies]
 # Only for examples/mesh_preview.rs (renders meshes to a PNG).
