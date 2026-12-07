@@ -836,8 +836,11 @@ thread; R7-05 passes with **~8k-vertex chunks**.
   structs, checked at runtime (disables itself with a warning if they change). Still open: the
   60 fps cap (Flutter's Linux engine has no vsync source and paces frames on its own timer), not
   yet measured on the Yoga, resize with a desynchronized subsurface not checked by eye.
-  Seen while testing (not caused by the fix, same with it off): after maximizing, the editor shows
-  no page; after shrinking the window again the page sits cut off in the top left corner.
+  Seen while testing (not caused by the fix, same with it off): after maximizing, the editor showed
+  no page; after shrinking the window again the page sat cut off in the top left corner. Cause:
+  the pages are laid out as wide as the editor, but the view was only adjusted on an orientation
+  change. Fixed in `editor_screen.dart` (`_onBodySize`): on every size change the top of the view
+  stays at the top, the horizontal middle stays in the middle, fit width stays fit width.
 - [~] **R9-09** Linux: the whole app (menus too) is slow on weaker hardware (project owner,
   2026-11-29: ThinkPad Yoga 260, Intel HD 520 with Mesa, Fedora 45, KDE Wayland; Stylus Labs
   Write runs fine there; Windows on a ThinkPad E14 Gen 5 with AMD is fine). Findings:
