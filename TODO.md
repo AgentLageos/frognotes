@@ -13,9 +13,11 @@ Replaces `TODO.txt`, `NEEDS_FIX.txt` and `PLANNED_FEATURES.txt` (merged 2026-12-
 ### Linux
 - Startup messages: one warning (`Timed out waiting for subsurface frame`, harmless, see R9-09)
   plus two GTK messages (cursor theme, `appmenu-gtk-module`). Low priority.
-- **R9-08** (high): the editor is slow in large windows (20–45 fps on a 4K monitor). The cause is
-  in Flutter's Linux embedder, not the app. Still open: report the slowdown and the 60 fps cap
-  to Flutter (test app as reproduction).
+- **R9-08** (high): the editor was slow in large windows (20–45 fps on a 4K monitor), caused by
+  Flutter's Linux embedder. Worked around in the runner (2026-12-07, 60 fps maximized on 4K); still
+  open: the 60 fps cap on 120 Hz, a check on the Yoga, and the Flutter bug report.
+- Editor layout after window size changes: maximized shows no page; shrinking again leaves the
+  page cut off in the top left corner.
 - **R9-09**: the whole app (menus too) is slow on weaker hardware (Intel HD 520, Mesa).
 - No edge smoothing for strokes on Linux (ROADMAP "Later / optional").
 

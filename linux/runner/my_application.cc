@@ -6,7 +6,7 @@
 #endif
 
 #include "flutter/generated_plugin_registrant.h"
-#include "subsurface_scale_fix.h"
+#include "flutter_wayland_fixes.h"
 
 struct _MyApplication {
   GtkApplication parent_instance;
@@ -79,7 +79,7 @@ static void my_application_activate(GApplication* application) {
     disable_event_compression(GTK_WIDGET(view));
   }
 
-  subsurface_scale_fix_install(window, view);
+  flutter_wayland_fixes_install(window, view);
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
 
