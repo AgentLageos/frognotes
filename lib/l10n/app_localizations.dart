@@ -2338,6 +2338,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Radially scaled parameters'**
   String get figure_smith_scales;
+
+  /// No description provided for @tutorial_file_name.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to FrogNotes'**
+  String get tutorial_file_name;
+
+  /// No description provided for @tutorial_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to FrogNotes'**
+  String get tutorial_title;
+
+  /// No description provided for @tutorial_intro.
+  ///
+  /// In en, this message translates to:
+  /// **'This note shows you around. Write in it, try things out, and delete it when you no longer need it.'**
+  String get tutorial_intro;
+
+  /// No description provided for @tutorial_documents_heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Creating your own documents'**
+  String get tutorial_documents_heading;
+
+  /// No description provided for @tutorial_back.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the arrow at the top left of this note to go back to your notes.'**
+  String get tutorial_back;
+
+  /// No description provided for @tutorial_new_document.
+  ///
+  /// In en, this message translates to:
+  /// **'There, tap this icon at the top to create a new document.'**
+  String get tutorial_new_document;
+
+  /// No description provided for @tutorial_new_folder.
+  ///
+  /// In en, this message translates to:
+  /// **'This one creates a folder, to keep your documents in order.'**
+  String get tutorial_new_folder;
+
+  /// No description provided for @tutorial_import.
+  ///
+  /// In en, this message translates to:
+  /// **'This one imports PDFs and notes from other apps.'**
+  String get tutorial_import;
+
+  /// No description provided for @tutorial_select.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a document to open it. Long-press documents to select them, then move, copy, rename, export or delete them.'**
+  String get tutorial_select;
+
+  /// No description provided for @tutorial_tabs_heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Tabs'**
+  String get tutorial_tabs_heading;
+
+  /// No description provided for @tutorial_tabs.
+  ///
+  /// In en, this message translates to:
+  /// **'The + in the tab strip at the very top opens another tab, so several documents can be open at once.'**
+  String get tutorial_tabs;
+
+  /// No description provided for @tutorial_backup_heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep a backup'**
+  String get tutorial_backup_heading;
+
+  /// No description provided for @tutorial_backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Your notes are stored inside the app: uninstalling it deletes them. In the settings (this icon, next to your notes), choose a backup folder under Backup. FrogNotes then keeps a copy there every time you save.'**
+  String get tutorial_backup;
+
+  /// No description provided for @empty_folder_title.
+  ///
+  /// In en, this message translates to:
+  /// **'No documents here yet'**
+  String get empty_folder_title;
+
+  /// No description provided for @empty_folder_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Create one with the button below or the icon at the top.'**
+  String get empty_folder_hint;
+
+  /// No description provided for @show_tutorial.
+  ///
+  /// In en, this message translates to:
+  /// **'Show tutorial'**
+  String get show_tutorial;
+
+  /// No description provided for @show_tutorial_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens the welcome note that explains the basics.'**
+  String get show_tutorial_hint;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

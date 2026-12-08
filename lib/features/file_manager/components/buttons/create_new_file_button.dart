@@ -29,19 +29,21 @@ class NewFileButton extends ConsumerWidget {
 
     return IconButton(
       color: Theme.of(context).colorScheme.onPrimary,
-      onPressed: () async {
-
-        final existingNames = await _getExistingDocumentNames();
-        if (!context.mounted) return;
-        _showNewFileDialog(context, existingNames, ref);
-
-      },
+      onPressed: () => showNewDocumentDialog(context, ref, currentDir, onLoadDir),
       icon: Icon(Icons.note_add_outlined),
     );
   }
+}
 
-  Future<List<String>> _getExistingDocumentNames() async {
-    final docDir = Directory('${currentDir.path}');
+/// Asks for a name and creates a new document in [currentDir]; then reloads it with [onLoadDir].
+Future<void> showNewDocumentDialog(BuildContext context, WidgetRef ref, Directory currentDir, void Function(Directory) onLoadDir) async {
+  final existingNames = await _getExistingDocumentNames(currentDir);
+  if (!context.mounted) return;
+  _showNewFileDialog(context, existingNames, ref, currentDir, onLoadDir);
+}
+
+  Future<List<String>> _getExistingDocumentNames(Directory currentDir) async {
+    final docDir = Directory(currentDir.path);
 
     if (!await docDir.exists()) {
       await docDir.create(recursive: true);
@@ -54,7 +56,7 @@ class NewFileButton extends ConsumerWidget {
         .toList();
   }
 
-  void _showNewFileDialog(BuildContext context, List<String> existingNames, WidgetRef ref) {
+  void _showNewFileDialog(BuildContext context, List<String> existingNames, WidgetRef ref, Directory currentDir, void Function(Directory) onLoadDir) {
     final text = AppLocalizations.of(context)!;
     final controller = TextEditingController();
     String? errorText;
@@ -105,7 +107,6 @@ class NewFileButton extends ConsumerWidget {
       },
     );
   }
-}
 
 
 

@@ -441,5 +441,22 @@
   "figure_inverted": "Inverted (admittance)",
   "figure_invalid": "Enter a number",
   "figure_smith_rings": "Outer rings (angles, wavelengths)",
-  "figure_smith_scales": "Radially scaled parameters"
+  "figure_smith_scales": "Radially scaled parameters",
+  "tutorial_file_name": "Welcome to FrogNotes",
+  "tutorial_title": "Welcome to FrogNotes",
+  "tutorial_intro": "This note shows you around. Write in it, try things out, and delete it when you no longer need it.",
+  "tutorial_documents_heading": "Creating your own documents",
+  "tutorial_back": "Tap the arrow at the top left of this note to go back to your notes.",
+  "tutorial_new_document": "There, tap this icon at the top to create a new document.",
+  "tutorial_new_folder": "This one creates a folder, to keep your documents in order.",
+  "tutorial_import": "This one imports PDFs and notes from other apps.",
+  "tutorial_select": "Tap a document to open it. Long-press documents to select them, then move, copy, rename, export or delete them.",
+  "tutorial_tabs_heading": "Tabs",
+  "tutorial_tabs": "The + in the tab strip at the very top opens another tab, so several documents can be open at once.",
+  "tutorial_backup_heading": "Keep a backup",
+  "tutorial_backup": "Your notes are stored inside the app: uninstalling it deletes them. In the settings (this icon, next to your notes), choose a backup folder under Backup. FrogNotes then keeps a copy there every time you save.",
+  "empty_folder_title": "No documents here yet",
+  "empty_folder_hint": "Create one with the button below or the icon at the top.",
+  "show_tutorial": "Show tutorial",
+  "show_tutorial_hint": "Opens the welcome note that explains the basics."
 }

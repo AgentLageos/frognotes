@@ -12,6 +12,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../import/note_importer.dart';
 import '../providers/pdf_import_notifier.dart';
 import '../thumbnails/document_thumbnails.dart';
+import 'buttons/create_new_file_button.dart' show showNewDocumentDialog;
 import 'document_thumbnail.dart';
 import 'pdf_import_banner.dart';
 
@@ -53,6 +54,7 @@ class FileManagerList extends ConsumerWidget implements PreferredSizeWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final grid = ref.watch(settingsProvider.select((s) => s.fileManagerGrid));
     final locale = Localizations.localeOf(context).toString();
+    if (files.isEmpty && mode == 0) return _emptyHint(context, ref);
     if (grid) {
       return GridView.builder(
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
@@ -69,6 +71,35 @@ class FileManagerList extends ConsumerWidget implements PreferredSizeWidget {
     return ListView.builder(
       itemCount: files.length,
       itemBuilder: (context, index) => _listItem(context, ref, files[index], locale),
+    );
+  }
+
+  /// Shown in an empty folder: how to create a document, with a button for it.
+  Widget _emptyHint(BuildContext context, WidgetRef ref) {
+    final text = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.description_outlined, size: 56, color: theme.colorScheme.onSurfaceVariant),
+            const SizedBox(height: 12),
+            Text(text.empty_folder_title, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
+            const SizedBox(height: 6),
+            Text(text.empty_folder_hint,
+                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                textAlign: TextAlign.center),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              icon: const Icon(Icons.note_add_outlined),
+              label: Text(text.new_document),
+              onPressed: () => showNewDocumentDialog(context, ref, currentDir, (dir) => onLoadDir?.call(dir)),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

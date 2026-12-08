@@ -7,17 +7,44 @@ import '../editor/editor_screen.dart';
 import '../file_manager/components/pdf_import_banner.dart';
 import '../file_manager/file_manager_screen.dart';
 import '../file_manager/providers/pdf_import_notifier.dart';
+import '../tutorial/tutorial.dart';
+import '../../core/providers/global_providers.dart';
+import 'package:path/path.dart' as p;
 import 'tabs_notifier.dart';
 
 /// Start screen: the tab strip and, below it, the active tab (a file manager or an editor).
 ///
 /// Every tab stays built so it keeps its state (folder, selection, zoom and scroll); inactive
 /// tabs are offstage (not painted, no input) with tickers off.
-class AppShell extends ConsumerWidget {
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends ConsumerState<AppShell> {
+  @override
+  void initState() {
+    super.initState();
+    // First start: the tutorial note, opened in the first tab.
+    if (ref.read(createTutorialProvider)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final tabID = ref.read(tabsProvider).activeID;
+        createAndOpenTutorial(
+          text: AppLocalizations.of(context)!,
+          scheme: Theme.of(context).colorScheme,
+          notesFolder: p.join(ref.read(platformProvider).homeDirectory, 'frognotes'),
+          defaultPage: ref.read(editorSetupProvider)[editorIndex].defaultPage,
+          open: (path) => ref.read(tabsProvider.notifier).openDocument(tabID, path),
+        );
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final tabs = ref.watch(tabsProvider);
     final active = tabs.active;
     final importRunning = ref.watch(pdfImportProvider.select((i) => i?.running ?? false));
