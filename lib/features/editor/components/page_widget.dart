@@ -39,6 +39,7 @@ import '../editing/scratch_erase.dart';
 import '../editing/shape_recognition.dart';
 import '../providers/document_notifier.dart';
 import 'package:frognotes/core/utils/id_generator.dart';
+import '../touch_tracker.dart';
 import '../rendering/page_tiles.dart';
 import '../rendering/pdf_pages.dart' show EditorViewport;
 import '../rendering/dart_page_renderer.dart';
@@ -77,6 +78,17 @@ class PageWidgetState extends ConsumerState<PageWidget> {
   double pageWidth=210;
 
   Set<int> activePointers = {};
+
+  // Finger drawing waits a moment: one finger of a pinch lands a few ms before the other and
+  // would leave a dot. A touch is held back until [_fingerWait] passes or it moves
+  // [_fingerSlop] logical pixels; a second finger before that turns it into a zoom.
+  static const _fingerWait = Duration(milliseconds: 90);
+  static const double _fingerSlop = 24;
+  int? _pendingFinger;                          // the touch that is waiting
+  final List<PointerEvent> _pendingEvents = []; // its events so far, replayed when it draws
+  Timer? _fingerTimer;
+  int? _fingerPointer;                          // the touch that draws
+  final Set<int> _ignoredTouches = {};          // touches of a zoom: never draw
 
   late final bool usesDartRenderer = ref.read(documentProvider(widget.docID).notifier).renderer is DartPageRenderer;
 
@@ -425,6 +437,7 @@ class PageWidgetState extends ConsumerState<PageWidget> {
     super.initState();
     pageIndex = widget.pageIndex;
     pageID = widget.pageID;
+    TouchTracker.ensureInstalled();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
     });
@@ -465,6 +478,7 @@ class PageWidgetState extends ConsumerState<PageWidget> {
 
   @override
   void dispose() {
+    _fingerTimer?.cancel();
     _carrier?.unregister(pageID, this);
     _viewport?.removeListener(_viewChanged);
     _lifecycle.dispose();
@@ -604,13 +618,35 @@ class PageWidgetState extends ConsumerState<PageWidget> {
                   }
 
                   activePointers.add(event.pointer);
+                  if (event.kind == PointerDeviceKind.touch) {
+                    _fingerDown(event);
+                    return;
+                  }
                   _pointerMove(event, activePointers.length);
                 },
                 onPointerMove: (event) {_pointerMove(event, activePointers.length);},
                 onPointerCancel: (event) {
-                  if (event.pointer == _arcPointer) _arcPointerUp();
+                  // Android cancels touches it rejects (a palm next to the pen) instead of
+                  // lifting them: end them like an up, or the pointer stays counted and
+                  // finger drawing (exactly one pointer down) never works again.
+                  if (event.pointer == _arcPointer) {
+                    _arcPointerUp();
+                    return;
+                  }
+                  if (!activePointers.contains(event.pointer)) return;
+                  if (event.pointer == _pendingFinger) _dropPendingFinger();  // never drew: leave no dot
+                  if (_ignoredTouches.remove(event.pointer)) {
+                    activePointers.remove(event.pointer);
+                    return;
+                  }
+                  _pointerUp(event);
+                  if (event.pointer == _fingerPointer) _fingerPointer = null;
                 },
                 onPointerUp: (event) {
+                  if (event.pointer == _pendingFinger) _flushFinger();     // a quick tap: its dot
+                  final ignored = _ignoredTouches.remove(event.pointer);
+                  if (event.pointer == _fingerPointer) _fingerPointer = null;
+                  activePointers.remove(event.pointer);   // also for the early returns below
                   if (event.pointer == _textPointer) {
                     _textPointerUp(event);
                     return;
@@ -619,6 +655,7 @@ class PageWidgetState extends ConsumerState<PageWidget> {
                     _diagramPointerUp(event);
                     return;
                   }
+                  if (ignored) return;
                   _pointerUp(event);
                 },
                 behavior: HitTestBehavior.opaque,
@@ -687,8 +724,67 @@ class PageWidgetState extends ConsumerState<PageWidget> {
   }
 
 
+  /// A finger lands on the page: it waits before drawing (see [_fingerWait]).
+  void _fingerDown(PointerDownEvent event) {
+    final tool = ref.read(editorSetupProvider.select((s) => s[editorIndex].tools[s[editorIndex].toolIndex]));
+    if (!tool.finger || _pendingFinger != null || _fingerPointer != null || TouchTracker.othersDown(event.pointer)) {
+      // A second finger: a zoom. The waiting one draws nothing either.
+      if (_pendingFinger != null) _dropPendingFinger();
+      _ignoredTouches.add(event.pointer);
+      return;
+    }
+    _pendingFinger = event.pointer;
+    _pendingEvents
+      ..clear()
+      ..add(event);
+    _fingerTimer?.cancel();
+    _fingerTimer = Timer(_fingerWait, _flushFinger);
+  }
+
+  /// The waiting finger is still alone: it draws, starting where it landed.
+  void _flushFinger() {
+    _fingerTimer?.cancel();
+    _fingerTimer = null;
+    final pointer = _pendingFinger;
+    if (pointer == null || !mounted) return;
+    final events = List.of(_pendingEvents);
+    _pendingFinger = null;
+    _pendingEvents.clear();
+    if (TouchTracker.othersDown(pointer)) {
+      _ignoredTouches.add(pointer);
+      return;
+    }
+    _fingerPointer = pointer;
+    for (final e in events) {
+      _pointerMove(e, activePointers.length);
+    }
+  }
+
+  void _dropPendingFinger() {
+    _fingerTimer?.cancel();
+    _fingerTimer = null;
+    if (_pendingFinger case final p?) _ignoredTouches.add(p);
+    _pendingFinger = null;
+    _pendingEvents.clear();
+  }
+
   void _pointerMove(PointerEvent event, int activePointers) {
     if (event.pointer == _swallowedPointer) return;
+    if (event.kind == PointerDeviceKind.touch && event.pointer != _arcPointer && event.pointer != _curveDragPointer) {
+      final p = event.pointer;
+      if (_ignoredTouches.contains(p)) return;
+      if (p == _pendingFinger) {
+        if (TouchTracker.othersDown(p)) {
+          _dropPendingFinger();
+        } else {
+          _pendingEvents.add(event);
+          if ((event.position - _pendingEvents.first.position).distance > _fingerSlop) _flushFinger();
+        }
+        return;
+      }
+      // the drawing finger stops when a second one lands (anywhere on the screen)
+      if (p != _fingerPointer || TouchTracker.othersDown(p)) return;
+    }
     if (event.pointer == _arcPointer) {
       _arcPointerMove(event);
       return;
@@ -717,7 +813,8 @@ class PageWidgetState extends ConsumerState<PageWidget> {
     //prevents writing next to page
 
 
-    if (event.kind == PointerDeviceKind.stylus || event.kind == PointerDeviceKind.invertedStylus || selectedTool.finger && activePointers == 1) {
+    if (event.kind == PointerDeviceKind.stylus || event.kind == PointerDeviceKind.invertedStylus ||
+        selectedTool.finger && (event.kind == PointerDeviceKind.touch || activePointers == 1)) {
       final RenderBox canvasBox = _canvasKey.currentContext!.findRenderObject() as RenderBox;
       final Offset localPosition = canvasBox.globalToLocal(event.position);
       if (selectedTool is PenTool) {                                                             //if pen (selectedTool==0)is selected
