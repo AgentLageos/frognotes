@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:frognotes/features/tabs/app_shell.dart';
+import 'package:frognotes/features/tutorial/tutorial.dart' show createTutorialProvider, shouldCreateTutorial;
 import 'package:frognotes/features/tabs/tabs_notifier.dart' show SavedTabs, savedTabsProvider;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -33,7 +34,10 @@ class StartupConfig {
   /// The tabs open when the app was left.
   final SavedTabs? tabs;
 
-  const StartupConfig({required this.homeDir, required this.currentDir, this.tabs});
+  /// First start: make the tutorial note (see `tutorial.dart`).
+  final bool createTutorial;
+
+  const StartupConfig({required this.homeDir, required this.currentDir, this.tabs, this.createTutorial = false});
 }
 
 Future<StartupConfig> loadStartupConfig() async {
@@ -50,7 +54,12 @@ Future<StartupConfig> loadStartupConfig() async {
   await Directory(homeDir).create(recursive: true);
   await Directory(currentDir).create(recursive: true);
 
-  return StartupConfig(homeDir: homeDir, currentDir: currentDir, tabs: await SavedTabs.load(prefs));
+  return StartupConfig(
+    homeDir: homeDir,
+    currentDir: currentDir,
+    tabs: await SavedTabs.load(prefs),
+    createTutorial: await shouldCreateTutorial(prefs, p.join(homeDir, 'frognotes')),
+  );
 }
 
 void main() async {
@@ -64,6 +73,7 @@ void main() async {
       overrides: [
         platformProvider.overrideWith(() => PlatformSettingsNotifier(config.homeDir, config.currentDir)),
         savedTabsProvider.overrideWithValue(config.tabs),
+        createTutorialProvider.overrideWithValue(config.createTutorial),
       ],
       child: const MyApp(),
     ),

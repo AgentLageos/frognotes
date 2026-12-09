@@ -1187,4 +1187,55 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get figure_smith_scales => 'Radially scaled parameters';
+
+  @override
+  String get tutorial_file_name => 'Welcome to FrogNotes';
+
+  @override
+  String get tutorial_title => 'Welcome to FrogNotes';
+
+  @override
+  String get tutorial_intro => 'This note shows you around. Write in it, try things out, and delete it when you no longer need it.';
+
+  @override
+  String get tutorial_documents_heading => 'Creating your own documents';
+
+  @override
+  String get tutorial_back => 'Tap the arrow at the top left of this note to go back to your notes.';
+
+  @override
+  String get tutorial_new_document => 'There, tap this icon at the top to create a new document.';
+
+  @override
+  String get tutorial_new_folder => 'This one creates a folder, to keep your documents in order.';
+
+  @override
+  String get tutorial_import => 'This one imports PDFs and notes from other apps.';
+
+  @override
+  String get tutorial_select => 'Tap a document to open it. Long-press documents to select them, then move, copy, rename, export or delete them.';
+
+  @override
+  String get tutorial_tabs_heading => 'Tabs';
+
+  @override
+  String get tutorial_tabs => 'The + in the tab strip at the very top opens another tab, so several documents can be open at once.';
+
+  @override
+  String get tutorial_backup_heading => 'Keep a backup';
+
+  @override
+  String get tutorial_backup => 'Your notes are stored inside the app: uninstalling it deletes them. In the settings (this icon, next to your notes), choose a backup folder under Backup. FrogNotes then keeps a copy there every time you save.';
+
+  @override
+  String get empty_folder_title => 'No documents here yet';
+
+  @override
+  String get empty_folder_hint => 'Create one with the button below or the icon at the top.';
+
+  @override
+  String get show_tutorial => 'Show tutorial';
+
+  @override
+  String get show_tutorial_hint => 'Opens the welcome note that explains the basics.';
 }

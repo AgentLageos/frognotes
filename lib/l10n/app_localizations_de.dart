@@ -1187,4 +1187,55 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get figure_smith_scales => 'Radial skalierte Parameter';
+
+  @override
+  String get tutorial_file_name => 'Willkommen bei FrogNotes';
+
+  @override
+  String get tutorial_title => 'Willkommen bei FrogNotes';
+
+  @override
+  String get tutorial_intro => 'Diese Notiz zeigt dir das Wichtigste. Schreib hinein, probier Dinge aus und lösche sie, wenn du sie nicht mehr brauchst.';
+
+  @override
+  String get tutorial_documents_heading => 'Eigene Dokumente anlegen';
+
+  @override
+  String get tutorial_back => 'Tippe auf den Pfeil oben links in dieser Notiz, um zu deinen Notizen zurückzukehren.';
+
+  @override
+  String get tutorial_new_document => 'Dort legst du mit diesem Symbol oben ein neues Dokument an.';
+
+  @override
+  String get tutorial_new_folder => 'Dieses legt einen Ordner an, damit deine Dokumente geordnet bleiben.';
+
+  @override
+  String get tutorial_import => 'Dieses importiert PDFs und Notizen aus anderen Apps.';
+
+  @override
+  String get tutorial_select => 'Tippe auf ein Dokument, um es zu öffnen. Halte Dokumente gedrückt, um sie auszuwählen und dann zu verschieben, zu kopieren, umzubenennen, zu exportieren oder zu löschen.';
+
+  @override
+  String get tutorial_tabs_heading => 'Tabs';
+
+  @override
+  String get tutorial_tabs => 'Das + in der Tableiste ganz oben öffnet einen weiteren Tab, so können mehrere Dokumente gleichzeitig offen sein.';
+
+  @override
+  String get tutorial_backup_heading => 'Sicherung einrichten';
+
+  @override
+  String get tutorial_backup => 'Deine Notizen liegen in der App: Wird sie deinstalliert, sind sie weg. Wähle in den Einstellungen (dieses Symbol, neben deinen Notizen) unter Sicherung einen Ordner. FrogNotes legt dort bei jedem Speichern eine Kopie ab.';
+
+  @override
+  String get empty_folder_title => 'Hier gibt es noch keine Dokumente';
+
+  @override
+  String get empty_folder_hint => 'Leg eines mit dem Knopf unten oder dem Symbol oben an.';
+
+  @override
+  String get show_tutorial => 'Einführung anzeigen';
+
+  @override
+  String get show_tutorial_hint => 'Öffnet die Willkommensnotiz, die das Wichtigste erklärt.';
 }
