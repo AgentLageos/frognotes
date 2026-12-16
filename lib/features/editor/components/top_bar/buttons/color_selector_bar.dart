@@ -51,8 +51,10 @@ class _ColorSelectorBarState extends ConsumerState<ColorSelectorBar> {
     final selectedIndex = ref.watch(editorSetupProvider.select((e) => e[editorIndex].colorIndex));
     return Container(
       height: widget.height,
-      alignment: Alignment.centerLeft,
+      // centred in its section while it fits (it scrolls when it doesn't)
+      alignment: Alignment.center,
       child: ListView.separated(
+        shrinkWrap: true,
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         itemCount: colors.length,
