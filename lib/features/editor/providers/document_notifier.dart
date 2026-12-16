@@ -814,6 +814,10 @@ class DocumentNotifier extends Notifier<DocumentModel> {
   /// Saves all loaded pages.
   Future<void> save() => saveDoc(state.pages);
 
+  /// Whether the document has changes that aren't in the file yet (see
+  /// [DocumentStore.hasUnsavedChanges]); used by the auto save.
+  bool get hasUnsavedChanges => _store.hasUnsavedChanges(state.pages, state.toMetadata());
+
   /// Saves the loaded pages and closes the file (compacting it if worthwhile). Called by
   /// [OpenDocumentsNotifier.close]; the document can't be saved afterwards.
   Future<void> closeStore() async {

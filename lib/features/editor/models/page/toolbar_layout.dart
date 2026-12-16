@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../tools/eraser_tool.dart';
 import '../tools/laser_tool.dart';
 import '../tools/text_tool.dart';
+import '../tools/image_tool.dart';
 import '../tools/diagram_tool.dart';
 import '../tools/line_tool.dart';
 import '../tools/pen_tool.dart';
@@ -37,7 +38,7 @@ const double minSectionFraction = 0.06;
 /// Factory defaults of the toolbar, used for new installs and "Reset".
 abstract final class ToolbarDefaults {
   static List<int> get selectorPools => [...ToolbarSection.all];
-  static List<Tool> get tools => [PenTool(), EraserTool(), SelectionTool(), LineTool(), ShapeTool(), TextTool(), DiagramTool(), LaserTool()];
+  static List<Tool> get tools => [PenTool(), EraserTool(), SelectionTool(), LineTool(), ShapeTool(), TextTool(), ImageTool(), DiagramTool(), LaserTool()];
   static List<double> get widths => [0.4, 1.2, 4.0];
   static List<Color> get colors => [Colors.black, Colors.blue, Colors.red, Colors.green, Colors.yellow];
   static List<double> get spaces => [0.325, 0.25, 0.3, 0.125];

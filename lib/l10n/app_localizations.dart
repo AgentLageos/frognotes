@@ -167,6 +167,60 @@ abstract class AppLocalizations {
   /// **'Accent Color'**
   String get accent_color;
 
+  /// No description provided for @auto_save.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto save'**
+  String get auto_save;
+
+  /// No description provided for @auto_save_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Saves open documents with unsaved changes regularly, while you\'re not touching the screen'**
+  String get auto_save_hint;
+
+  /// No description provided for @auto_save_interval.
+  ///
+  /// In en, this message translates to:
+  /// **'Save every'**
+  String get auto_save_interval;
+
+  /// No description provided for @seconds_short.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} s'**
+  String seconds_short(int count);
+
+  /// No description provided for @minutes_short.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} min'**
+  String minutes_short(int count);
+
+  /// No description provided for @show_folder_path.
+  ///
+  /// In en, this message translates to:
+  /// **'Show folder path'**
+  String get show_folder_path;
+
+  /// No description provided for @show_folder_path_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'The file manager shows the whole path of the current folder instead of just its name, and can go above the notes folder'**
+  String get show_folder_path_hint;
+
+  /// No description provided for @top_bar_size.
+  ///
+  /// In en, this message translates to:
+  /// **'Top bar size'**
+  String get top_bar_size;
+
+  /// No description provided for @top_bar_size_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tabs, file manager and editor bars, with their icons'**
+  String get top_bar_size_hint;
+
   /// No description provided for @advanced_color_settings.
   ///
   /// In en, this message translates to:
@@ -2062,6 +2116,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Diagram'**
   String get toolbar_diagram;
+
+  /// No description provided for @toolbar_image.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get toolbar_image;
 
   /// No description provided for @diagram_menu_title.
   ///

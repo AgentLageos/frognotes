@@ -1,3 +1,4 @@
+import 'package:frognotes/features/file_manager/components/top_bar/folder_navigation.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -59,30 +60,9 @@ class FileManagerTopBar extends ConsumerWidget implements PreferredSizeWidget {
 
                 child: Row(
                   children: [
-                    if (currentDir.parent.path != currentDir.path)         //not the filesystem root
-                      IconButton(
-                        icon: const Icon(Icons.drive_folder_upload),
-                        color: Theme.of(context).colorScheme.onPrimary,
-                        onPressed: () {
-                          final parent = currentDir.parent;
-                          onLoadDir(parent);
-                        },
-                      ),
-
                     Expanded(
                       flex: 3,
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            currentDir.path,
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.onPrimary,
-                            ),
-                          ),
-                        ),
-                      ),
+                      child: FolderNavigation(currentDir: currentDir as Directory, onLoadDir: onLoadDir),
                     ),
 
                       SizedBox(width: 8),

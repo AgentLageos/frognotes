@@ -1,3 +1,4 @@
+import 'package:frognotes/core/components/top_bar_zoom.dart' show globalSize;
 import 'package:flutter/material.dart';
 import 'package:frognotes/l10n/app_localizations.dart';
 
@@ -28,9 +29,10 @@ class _DropDownMenuButtonState extends State<DropDownMenuButton> {
 
   void _showDropdown() {
     final renderBox = _buttonKey.currentContext!.findRenderObject() as RenderBox;
-    final size = renderBox.size;
+    final size = globalSize(renderBox);
     final offset = renderBox.localToGlobal(Offset.zero);
-    final screenWidth = MediaQuery.of(context).size.width;
+    // the overlay's width: inside the zoomed top bar, MediaQuery's size is scaled down
+    final screenWidth = MediaQuery.sizeOf(Overlay.of(context).context).width;
 
     const dropdownMaxHeight = 300.0;
     final dropdownWidth = screenWidth * 0.3;

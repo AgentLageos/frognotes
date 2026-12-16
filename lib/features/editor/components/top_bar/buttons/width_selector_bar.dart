@@ -1,3 +1,4 @@
+import 'package:frognotes/core/components/top_bar_zoom.dart' show globalSize;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../core/providers/global_providers.dart';
@@ -59,8 +60,10 @@ class _StrokeWidthSelectorBarState
 
     return Container(
       height: widget.height,
-      alignment: Alignment.centerLeft,
+      // centred in its section while it fits (it scrolls when it doesn't)
+      alignment: Alignment.center,
       child: ListView.separated(
+        shrinkWrap: true,
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         itemCount: strokeWidths.length,
@@ -209,8 +212,8 @@ void showStrokeWidthMenu(
     context: anchor,
     position: RelativeRect.fromLTRB(
       position.dx,
-      position.dy + box.size.height,
-      position.dx + box.size.width,
+      position.dy + globalSize(box).height,
+      position.dx + globalSize(box).width,
       position.dy,
     ),
     items: [

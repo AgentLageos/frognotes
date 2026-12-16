@@ -72,8 +72,10 @@ class _ToolSelectorBarState extends ConsumerState<ToolSelectorBar> with ToolOpti
 
     return Container(
       height: widget.height,
-      alignment: Alignment.centerLeft,
+      // centred in its section while it fits (it scrolls when it doesn't)
+      alignment: Alignment.center,
       child: ListView.separated(
+        shrinkWrap: true,
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         itemCount: tools.length,

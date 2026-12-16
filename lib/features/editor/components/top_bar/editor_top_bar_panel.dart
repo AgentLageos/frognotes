@@ -113,8 +113,10 @@ class EditorTopBarPanel extends ConsumerWidget implements PreferredSizeWidget {
           },
         );
       case 3: // undo/redo
-        return ListView(
-
+        // centred in its section while it fits (it scrolls when it doesn't)
+        return Center(
+          child: ListView(
+          shrinkWrap: true,
           scrollDirection: Axis.horizontal,
           children: [
             UndoButton(
@@ -127,6 +129,7 @@ class EditorTopBarPanel extends ConsumerWidget implements PreferredSizeWidget {
             },
           ),
           ],
+        ),
         );
       default:
         return const SizedBox.shrink();

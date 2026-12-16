@@ -1,3 +1,5 @@
+import 'package:frognotes/features/editor/models/tools/image_tool.dart';
+import 'package:frognotes/features/editor/components/image_insert.dart';
 import 'package:frognotes/core/utils/perf_log.dart';
 import 'dart:async';
 import 'dart:math';
@@ -196,6 +198,7 @@ class PageWidgetState extends ConsumerState<PageWidget> {
     final removeTexts = [...activeTexts];
     final removeFigures = [...activeFigures];
     final colors = (_selectionColor, _selectionControlColor);
+    final inserted = _insertedSelection;
 
     await ref.read(documentProvider(docID).notifier).moveElementsToPage(pageID, target.pageID,
         removeStrokeIDs: removeStrokeIDs, removeImages: removeImages, removeTexts: removeTexts,
@@ -221,13 +224,15 @@ class PageWidgetState extends ConsumerState<PageWidget> {
     }
     if (target.mounted) {
       target.receiveSelection(strokes: strokes, images: images, texts: texts, figures: figures, outline: outline,
-          selectionColor: colors.$1, controlColor: colors.$2);
+          selectionColor: colors.$1, controlColor: colors.$2, inserted: inserted);
     }
   }
 
   /// Takes over a selection moved here from another page (its elements are on this page already).
   void receiveSelection({required List<Stroke> strokes, required List<ImageModel> images, required List<TextBoxModel> texts,
-      List<FigureModel> figures = const [], required Stroke outline, required Color selectionColor, required Color controlColor}) {
+      List<FigureModel> figures = const [], required Stroke outline, required Color selectionColor, required Color controlColor,
+      bool inserted = false}) {
+    _insertedSelection = inserted;
     setState(() {
       erasedStrokes = [...strokes];
       activeStrokes = [...strokes];
@@ -362,6 +367,13 @@ class PageWidgetState extends ConsumerState<PageWidget> {
   /// A selection with a fixed figure (a Smith chart on its page) can't be moved, scaled or rotated.
   bool get _selectionFixed => activeFigures.any((f) => f.fixed);
 
+  /// The selection is an image just inserted: any tool moves, scales and rotates it, not only the
+  /// selection tool (it is inserted from the menu with whatever tool is active).
+  bool _insertedSelection = false;
+
+  /// Whether [tool] edits the active selection (move, scale, rotate) instead of only ending it.
+  bool _editsSelection(Tool tool) => tool is SelectionTool || tool is DiagramTool || _insertedSelection;
+
   /// The figure whose parameters the selection menu can edit (a selection of just one figure).
   FigureModel? get _editableFigure =>
       activeFigures.length == 1 && activeStrokes.isEmpty && activeImages.isEmpty && activeTexts.isEmpty &&
@@ -374,6 +386,9 @@ class PageWidgetState extends ConsumerState<PageWidget> {
 
   /// A touch with the diagram tool: its pointer and where it started (global).
   int? _diagramPointer;
+  /// A touch with the image tool: its pointer and where it started (global).
+  int? _imagePointer;
+  Offset _imageDown = Offset.zero;
   Offset _diagramDown = Offset.zero;
 
   // ------------------------------------------------------------ text tool
@@ -522,6 +537,12 @@ class PageWidgetState extends ConsumerState<PageWidget> {
   Widget build(BuildContext context) {
     PerfLog.count('page build');
     _documentNotifier; // captured while ref is usable
+    // An image just inserted into this page (image tool or menu) is selected, to move or resize it.
+    ref.listen(insertedImageProvider, (_, inserted) {
+      if (inserted == null || inserted.docID != docID || inserted.pageID != pageID) return;
+      ref.read(insertedImageProvider.notifier).set(null);
+      selectImage(inserted.image);
+    });
     // Another tool (or the line tool changed in its menu): an open curve is committed.
     ref.listen(editorSetupProvider.select((s) => s[editorIndex].tools[s[editorIndex].toolIndex]), (_, tool) {
       if (_curve != null && (_curveOpen || tool.toolID != _curveToolID)) _commitCurve();
@@ -605,6 +626,12 @@ class PageWidgetState extends ConsumerState<PageWidget> {
                     handleSelectionStart(event, selectedTool);
                     return;
                   }
+                  if (ref.read(editorSetupProvider.select((s) => s[editorIndex].tools[s[editorIndex].toolIndex])) is ImageTool) {
+                    if (_editingText != null) _commitText();
+                    _imagePointer = event.pointer;
+                    _imageDown = event.position;
+                    return;
+                  }
                   if (ref.read(editorSetupProvider.select((s) => s[editorIndex].tools[s[editorIndex].toolIndex])) is DiagramTool) {
                     _diagramPointer = event.pointer;
                     _diagramDown = event.position;
@@ -653,6 +680,10 @@ class PageWidgetState extends ConsumerState<PageWidget> {
                   }
                   if (event.pointer == _diagramPointer) {
                     _diagramPointerUp(event);
+                    return;
+                  }
+                  if (event.pointer == _imagePointer) {
+                    _imagePointerUp(event);
                     return;
                   }
                   if (ignored) return;
@@ -817,6 +848,13 @@ class PageWidgetState extends ConsumerState<PageWidget> {
         selectedTool.finger && (event.kind == PointerDeviceKind.touch || activePointers == 1)) {
       final RenderBox canvasBox = _canvasKey.currentContext!.findRenderObject() as RenderBox;
       final Offset localPosition = canvasBox.globalToLocal(event.position);
+
+      // An inserted image is edited by any tool: the pen moves it instead of drawing.
+      if (selectionActive && _insertedSelection && selectedTool is! SelectionTool && selectedTool is! DiagramTool) {
+        handleSelectionAction(localPosition);
+        _live.changed();
+        return;
+      }
       if (selectedTool is PenTool) {                                                             //if pen (selectedTool==0)is selected
         if (_shapeSnapped) return;      // the stroke became a shape: the rest of this touch draws nothing
 
@@ -908,6 +946,7 @@ class PageWidgetState extends ConsumerState<PageWidget> {
 
       else if (selectedTool is SelectionTool && selectionActive==false) {
         if (selectionStrokes.isEmpty) {
+          _insertedSelection = false;
           _selectionColor = selectedTool.selectionColor;
           _selectionControlColor = selectedTool.controlColor;
         }
@@ -915,7 +954,7 @@ class PageWidgetState extends ConsumerState<PageWidget> {
         setState(() {});
 
       }
-      else if ((selectedTool is SelectionTool || selectedTool is DiagramTool) && selectionActive==true) {
+      else if (_editsSelection(selectedTool) && selectionActive==true) {
         // Only the live layer and the outline repaint (no page widget rebuild per move, R10-03).
         handleSelectionAction(localPosition);
         _live.changed();
@@ -1158,7 +1197,7 @@ class PageWidgetState extends ConsumerState<PageWidget> {
     Rect menuRect = stroke.getStrokeBounds();
     Rect sideMenu = Rect.fromLTWH(menuRect.right+3, menuRect.top+5, 6, selectionMenuHeight(_menuButtons));
     // The diagram tool edits a selection like the selection tool; a fixed one only has its menu.
-    final edits = tool is SelectionTool || tool is DiagramTool;
+    final edits = _editsSelection(tool);
     final fixed = _selectionFixed;
 
 
@@ -1204,7 +1243,8 @@ class PageWidgetState extends ConsumerState<PageWidget> {
       // Back to the previous tool (before the await, while the pen is still down): this touch
       // only ends the selection, its moves draw nothing with that tool (with the selection tool
       // staying, a drag still starts a new lasso).
-      if (_returnToPreviousTool(tool)) _swallowedPointer = event.pointer;
+      // (likewise when another tool ends an inserted image's selection: that touch draws nothing)
+      if (_returnToPreviousTool(tool) || _insertedSelection && tool is! SelectionTool) _swallowedPointer = event.pointer;
 
       List<int>erasedStrokeIDs = erasedStrokes.map((s) => s.strokeID).toList();
 
@@ -1677,6 +1717,30 @@ class PageWidgetState extends ConsumerState<PageWidget> {
     unawaited(ref.read(documentProvider(docID).notifier).modifyElements(pageID, [], [], [], [], addFigures: [figure]));
   }
 
+  /// Selects [image] alone (just inserted), as if encircled with the lasso: handles to move,
+  /// scale and rotate it, the menu to remove or copy it. Not while something else is selected.
+  void selectImage(ImageModel image) {
+    if (selectionActive) return;
+    final selectionTool = ref.read(editorSetupProvider)[editorIndex].tools.whereType<SelectionTool>().firstOrNull;
+    _selectionColor = selectionTool?.selectionColor ?? Colors.blue;
+    _selectionControlColor = selectionTool?.controlColor ?? Colors.red;
+    final b = image.position & Size(image.width, image.height);
+    _insertedSelection = true;
+    setState(() {
+      activeImages = [image];
+      erasedImages = [image];
+      selectionStrokes = [
+        Stroke(color: _selectionColor, width: -1, points: [
+          for (final p in [b.topLeft, b.bottomLeft, b.bottomRight, b.topRight]) PointModel(pos: p, width: 0.3),
+        ]),
+      ];
+      selectionActive = true;
+      selectionOperation = -1;
+      _selectionTransform = Matrix4.identity();
+    });
+    _live.changed();
+  }
+
   /// Selects [figure] alone, as if encircled with the lasso: handles to move and scale it, the
   /// menu to remove, recolour or edit it.
   void selectFigure(FigureModel figure) {
@@ -1684,6 +1748,7 @@ class PageWidgetState extends ConsumerState<PageWidget> {
     _selectionColor = selectionTool?.selectionColor ?? Colors.blue;
     _selectionControlColor = selectionTool?.controlColor ?? Colors.red;
     final b = figure.bounds;
+    _insertedSelection = false;
     setState(() {
       activeFigures = [figure];
       selectionStrokes = [
@@ -2075,6 +2140,22 @@ class PageWidgetState extends ConsumerState<PageWidget> {
   }
 
   /// Draws a line tool curve (ET-03) from where the pen went down to [pos].
+  // ============================================================
+  // Image tool
+  // ============================================================
+
+  /// A tap with the image tool asks for an image and places it centred on the tap (a touch that
+  /// moves scrolls instead).
+  Future<void> _imagePointerUp(PointerEvent event) async {
+    _imagePointer = null;
+    if ((event.position - _imageDown).distance > _tapSlop || selectionActive) return;
+    final pos = _pagePosition(event);
+    if (pos == null) return;
+    final image = await pickImage(context);
+    if (image == null || !mounted) return;
+    await insertImage(ref, docID, pageID, image, center: pos);
+  }
+
   // ============================================================
   // Text tool
   // ============================================================
