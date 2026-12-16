@@ -45,6 +45,31 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accent_color => 'Akzentfarbe';
 
   @override
+  String get auto_save => 'Automatisch speichern';
+
+  @override
+  String get auto_save_hint => 'Speichert geöffnete Dokumente mit ungespeicherten Änderungen regelmäßig, solange du den Bildschirm nicht berührst';
+
+  @override
+  String get auto_save_interval => 'Speichern alle';
+
+  @override
+  String seconds_short(int count) {
+    return '$count s';
+  }
+
+  @override
+  String minutes_short(int count) {
+    return '$count min';
+  }
+
+  @override
+  String get show_folder_path => 'Ordnerpfad anzeigen';
+
+  @override
+  String get show_folder_path_hint => 'Der Dateimanager zeigt den ganzen Pfad des aktuellen Ordners statt nur seines Namens und kann über den Notizordner hinaus';
+
+  @override
   String get top_bar_size => 'Größe der oberen Leiste';
 
   @override

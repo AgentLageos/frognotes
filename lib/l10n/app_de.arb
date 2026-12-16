@@ -18,6 +18,13 @@
 
      "dark_mode": "Dunkler Modus",
      "accent_color": "Akzentfarbe",
+     "auto_save": "Automatisch speichern",
+     "auto_save_hint": "Speichert geöffnete Dokumente mit ungespeicherten Änderungen regelmäßig, solange du den Bildschirm nicht berührst",
+     "auto_save_interval": "Speichern alle",
+     "seconds_short": "{count} s",
+     "minutes_short": "{count} min",
+     "show_folder_path": "Ordnerpfad anzeigen",
+     "show_folder_path_hint": "Der Dateimanager zeigt den ganzen Pfad des aktuellen Ordners statt nur seines Namens und kann über den Notizordner hinaus",
      "top_bar_size": "Größe der oberen Leiste",
      "top_bar_size_hint": "Tabs, Dateimanager- und Editorleiste samt Symbolen",
      "advanced_color_settings": "Erweiterte Farbeinstellungen",

@@ -94,6 +94,17 @@ class Settings {
   /// Zoom of the tab strip and the top bars (icons, text and touch targets), 1 = original size.
   final double topBarScale;
 
+  /// Open documents with unsaved changes are saved every [autoSaveSeconds] (while nobody is
+  /// touching the screen); off: only the save button and closing a document save.
+  final bool autoSave;
+
+  /// The file manager shows the current folder's whole path instead of just its name (off:
+  /// clearer for people not used to file systems, e.g. from iOS).
+  final bool showFolderPath;
+  final int autoSaveSeconds;
+  static const autoSaveChoices = [30, 60, 120, 300, 600];
+  static const defaultAutoSaveSeconds = 60;
+
 
 
 
@@ -125,6 +136,9 @@ class Settings {
     bool? fileManagerGrid,
     ThumbnailPage? thumbnailPage,
     double? topBarScale,
+    bool? autoSave,
+    bool? showFolderPath,
+    int? autoSaveSeconds,
     ThemeData? theme,
     bool? restartRequest,
   }) : darkMode = darkMode ?? false,
@@ -153,6 +167,9 @@ class Settings {
         fileManagerGrid = fileManagerGrid ?? true,
         thumbnailPage = thumbnailPage ?? ThumbnailPage.first,
         topBarScale = topBarScale ?? 1.0,
+        autoSave = autoSave ?? true,
+        showFolderPath = showFolderPath ?? false,
+        autoSaveSeconds = autoSaveSeconds ?? defaultAutoSaveSeconds,
         theme = theme ?? ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue ,brightness: Brightness.light,)),
         restartRequest = restartRequest ?? false
   ;
@@ -186,6 +203,9 @@ class Settings {
     bool? fileManagerGrid,
     ThumbnailPage? thumbnailPage,
     double? topBarScale,
+    bool? autoSave,
+    bool? showFolderPath,
+    int? autoSaveSeconds,
     ThemeData? theme,
     bool? restartRequest,
 
@@ -218,6 +238,9 @@ class Settings {
       fileManagerGrid: fileManagerGrid ?? this.fileManagerGrid,
       thumbnailPage: thumbnailPage ?? this.thumbnailPage,
       topBarScale: topBarScale ?? this.topBarScale,
+      autoSave: autoSave ?? this.autoSave,
+      showFolderPath: showFolderPath ?? this.showFolderPath,
+      autoSaveSeconds: autoSaveSeconds ?? this.autoSaveSeconds,
       theme: theme ?? this.theme,
       restartRequest: restartRequest ?? this.restartRequest,
 

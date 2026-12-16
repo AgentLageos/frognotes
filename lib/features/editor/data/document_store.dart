@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:frognotes/core/bnf/bnf_repository.dart';
 import 'package:frognotes/core/utils/perf_log.dart';
@@ -101,6 +102,19 @@ class DocumentStore {
     });
     _saveChain = save.then((_) {}, onError: (_) {});
     return save;
+  }
+
+  /// Whether [save] would write content: a page of [pages] that isn't the version in the file, or
+  /// [metadata] differing from the file's in more than the view and the current page (scrolling
+  /// and zooming alone aren't unsaved changes). Cheap: pages are compared by identity.
+  bool hasUnsavedChanges(List<PageModel> pages, Map<String, dynamic> metadata) {
+    if (_closed) return false;
+    for (final page in pages) {
+      if (!page.isTemp && !identical(_stored[page.pageID], page)) return true;
+    }
+    Map<String, dynamic> content(Map<String, dynamic> m) =>
+        Map<String, dynamic>.of(m)..remove('view')..remove('currentPage')..remove('modified');
+    return jsonEncode(content(metadata)) != jsonEncode(content(repository.metadata));
   }
 
   /// Runs [action] once the saves requested before are done; saves requested meanwhile wait for

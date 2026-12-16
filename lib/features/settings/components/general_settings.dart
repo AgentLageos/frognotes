@@ -91,6 +91,13 @@ class GeneralSettings extends ConsumerWidget {
             },
           ),
         ),
+
+        SwitchListTile(
+          title: Text(language.show_folder_path),
+          subtitle: Text(language.show_folder_path_hint),
+          value: ref.watch(settingsProvider.select((s) => s.showFolderPath)),
+          onChanged: (value) => ref.read(settingsProvider.notifier).setShowFolderPath(value),
+        ),
       ],
     );
   }

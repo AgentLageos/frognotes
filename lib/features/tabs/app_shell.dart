@@ -12,6 +12,7 @@ import '../../core/providers/global_providers.dart';
 import '../../core/components/top_bar_zoom.dart';
 import 'package:path/path.dart' as p;
 import 'tabs_notifier.dart';
+import '../editor/providers/auto_save_notifier.dart';
 
 /// Start screen: the tab strip and, below it, the active tab (a file manager or an editor).
 ///
@@ -28,6 +29,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   @override
   void initState() {
     super.initState();
+    ref.read(autoSaveProvider); // starts the auto save; it follows the settings
     // First start: the tutorial note, opened in the first tab.
     if (ref.read(createTutorialProvider)) {
       WidgetsBinding.instance.addPostFrameCallback((_) {

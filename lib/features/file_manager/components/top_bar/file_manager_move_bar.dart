@@ -1,3 +1,4 @@
+import 'package:frognotes/features/file_manager/components/top_bar/folder_navigation.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../../../../l10n/app_localizations.dart';
@@ -52,18 +53,10 @@ class FileManagerMoveBar extends StatelessWidget implements PreferredSizeWidget 
                   mainAxisAlignment: MainAxisAlignment.start,
                   children: [
 
-                    if (currentDir.parent.path != currentDir.path)         //not the filesystem root
-                      IconButton(
-                        icon: const Icon(Icons.drive_folder_upload),
-                        onPressed: () {
-                          final parent = currentDir.parent;
-                          onLoadDir(parent);
-                        },
-                      ),
-
-                    Text('${currentDir.path}'),
-
-                    Spacer(),                                                    //move everything after this to the right
+                    Expanded(
+                      child: FolderNavigation(currentDir: currentDir as Directory, onLoadDir: onLoadDir,
+                          color: Theme.of(context).colorScheme.onPrimary),
+                    ),
 
                     ElevatedButton(
                       style: ElevatedButton.styleFrom(

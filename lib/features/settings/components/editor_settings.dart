@@ -16,6 +16,7 @@ class EditorSettings extends ConsumerWidget {
     final language = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final topBarScale = ref.watch(settingsProvider.select((s) => s.topBarScale));
+    final autoSave = ref.watch(settingsProvider.select((s) => s.autoSave));
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -64,6 +65,30 @@ class EditorSettings extends ConsumerWidget {
         ),
         const SizedBox(height: 12),
 
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(language.auto_save),
+          subtitle: Text(language.auto_save_hint),
+          value: autoSave,
+          onChanged: (value) => ref.read(settingsProvider.notifier).setAutoSave(value),
+        ),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          enabled: autoSave,
+          title: Text(language.auto_save_interval),
+          trailing: DropdownButton<int>(
+            value: ref.watch(settingsProvider.select((s) => s.autoSaveSeconds)),
+            items: [
+              for (final s in Settings.autoSaveChoices)
+                DropdownMenuItem(value: s, child: Text(s < 60 ? language.seconds_short(s) : language.minutes_short(s ~/ 60))),
+            ],
+            onChanged: autoSave
+                ? (value) {
+                    if (value != null) ref.read(settingsProvider.notifier).setAutoSaveSeconds(value);
+                  }
+                : null,
+          ),
+        ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(language.selection_highlight),

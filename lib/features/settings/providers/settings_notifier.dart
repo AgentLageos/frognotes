@@ -244,6 +244,27 @@ class SettingsNotifier extends Notifier<Settings> {
   }
 
 
+  Future<void> setShowFolderPath(bool value) async {
+    state = state.copyWith(showFolderPath: value);
+    final config = await loadConfig();
+    config['showFolderPath'] = value;
+    await file.writeAsString(jsonEncode(config), flush: true,);
+  }
+
+  Future<void> setAutoSave(bool value) async {
+    state = state.copyWith(autoSave: value);
+    final config = await loadConfig();
+    config['autoSave'] = value;
+    await file.writeAsString(jsonEncode(config), flush: true,);
+  }
+
+  Future<void> setAutoSaveSeconds(int value) async {
+    state = state.copyWith(autoSaveSeconds: value);
+    final config = await loadConfig();
+    config['autoSaveSeconds'] = value;
+    await file.writeAsString(jsonEncode(config), flush: true,);
+  }
+
   /// Applies right away; [persist] writes the config (once the slider is released).
   Future<void> setTopBarScale(double value, {bool persist = true}) async {
     state = state.copyWith(topBarScale: value);
@@ -387,6 +408,11 @@ class SettingsNotifier extends Notifier<Settings> {
       topBarScale: config['topBarScale'] is num
           ? (config['topBarScale'] as num).toDouble().clamp(minTopBarScale, maxTopBarScale)
           : 1.0,
+      autoSave: config['autoSave'] != false,
+      showFolderPath: config['showFolderPath'] == true,
+      autoSaveSeconds: Settings.autoSaveChoices.contains(config['autoSaveSeconds'])
+          ? config['autoSaveSeconds'] as int
+          : Settings.defaultAutoSaveSeconds,
       theme: ThemeData(colorScheme: ColorScheme(
         brightness: brightness,
         primary: Color(config['primary']),

@@ -45,6 +45,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accent_color => 'Accent Color';
 
   @override
+  String get auto_save => 'Auto save';
+
+  @override
+  String get auto_save_hint => 'Saves open documents with unsaved changes regularly, while you\'re not touching the screen';
+
+  @override
+  String get auto_save_interval => 'Save every';
+
+  @override
+  String seconds_short(int count) {
+    return '$count s';
+  }
+
+  @override
+  String minutes_short(int count) {
+    return '$count min';
+  }
+
+  @override
+  String get show_folder_path => 'Show folder path';
+
+  @override
+  String get show_folder_path_hint => 'The file manager shows the whole path of the current folder instead of just its name, and can go above the notes folder';
+
+  @override
   String get top_bar_size => 'Top bar size';
 
   @override
