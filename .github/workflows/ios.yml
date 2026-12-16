@@ -54,3 +54,4 @@ jobs:
           name: unsigned-ios-${{ env.OUT }}-${{ github.sha }}
           path: ${{ env.OUT }}-ios-unsigned.ipa
           if-no-files-found: error
+          retention-days: 7
