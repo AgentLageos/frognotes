@@ -45,6 +45,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get accent_color => 'Akzentfarbe';
 
   @override
+  String get top_bar_size => 'Größe der oberen Leiste';
+
+  @override
+  String get top_bar_size_hint => 'Tabs, Dateimanager- und Editorleiste samt Symbolen';
+
+  @override
   String get advanced_color_settings => 'Erweiterte Farbeinstellungen';
 
   @override
@@ -1047,6 +1053,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get toolbar_diagram => 'Diagramm';
+
+  @override
+  String get toolbar_image => 'Bild';
 
   @override
   String get diagram_menu_title => 'Diagramme';

@@ -6,6 +6,7 @@ import 'package:frognotes/features/settings/components/toolbar_customize_page.da
 import '../../../core/providers/global_providers.dart';
 import '../../../l10n/app_localizations.dart';
 import '../models/settings.dart';
+import '../../../core/components/top_bar_zoom.dart';
 
 class EditorSettings extends ConsumerWidget {
   const EditorSettings({super.key});
@@ -14,6 +15,7 @@ class EditorSettings extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final language = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
+    final topBarScale = ref.watch(settingsProvider.select((s) => s.topBarScale));
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -30,10 +32,26 @@ class EditorSettings extends ConsumerWidget {
           ),
           child: const Padding(
             padding: EdgeInsets.all(8.0),
-            child: EditorTopBarPanel(),
+            child: TopBarZoom(child: EditorTopBarPanel()),
           ),
         ),
         const SizedBox(height: 8),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(language.top_bar_size),
+          subtitle: Text(language.top_bar_size_hint),
+          trailing: Text('${(topBarScale * 100).round()} %'),
+        ),
+        Slider(
+          value: topBarScale,
+          min: minTopBarScale,
+          max: maxTopBarScale,
+          divisions: ((maxTopBarScale - minTopBarScale) * 10).round(),
+          label: '${(topBarScale * 100).round()} %',
+          // the bars and the preview above follow while dragging; saved when released
+          onChanged: (v) => ref.read(settingsProvider.notifier).setTopBarScale(v, persist: false),
+          onChangeEnd: (v) => ref.read(settingsProvider.notifier).setTopBarScale(v),
+        ),
         ListTile(
           contentPadding: EdgeInsets.zero,
           leading: const Icon(Icons.tune),

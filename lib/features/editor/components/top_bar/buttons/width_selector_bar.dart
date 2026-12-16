@@ -1,3 +1,4 @@
+import 'package:frognotes/core/components/top_bar_zoom.dart' show globalSize;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../core/providers/global_providers.dart';
@@ -209,8 +210,8 @@ void showStrokeWidthMenu(
     context: anchor,
     position: RelativeRect.fromLTRB(
       position.dx,
-      position.dy + box.size.height,
-      position.dx + box.size.width,
+      position.dy + globalSize(box).height,
+      position.dx + globalSize(box).width,
       position.dy,
     ),
     items: [

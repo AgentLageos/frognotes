@@ -1,3 +1,4 @@
+import 'package:frognotes/core/components/top_bar_zoom.dart' show globalSize;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -61,7 +62,7 @@ mixin ToolOptionsMenus<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       final RenderBox buttonRenderBox =
       buttonKey.currentContext!.findRenderObject() as RenderBox;
       final Offset buttonPosition = buttonRenderBox.localToGlobal(Offset.zero);
-      final Size buttonSize = buttonRenderBox.size;
+      final Size buttonSize = globalSize(buttonRenderBox);
 
       double tempWidth = currentWidth;
       bool finger = tool.finger;
@@ -203,7 +204,7 @@ mixin ToolOptionsMenus<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       final RenderBox buttonRenderBox =
       buttonKey.currentContext!.findRenderObject() as RenderBox;
       final Offset buttonPosition = buttonRenderBox.localToGlobal(Offset.zero);
-      final Size buttonSize = buttonRenderBox.size;
+      final Size buttonSize = globalSize(buttonRenderBox);
 
       void apply() {
         ref.read(editorSetupProvider.notifier).setTool(editorIndex, toolIndex, tool.copyWith(shape: shape, selectionRule: selectionRule, finger: finger, selectionColor: areaColor, controlColor: controlColor, returnToPrevious: returnToPrevious));
@@ -333,7 +334,7 @@ mixin ToolOptionsMenus<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       final RenderBox buttonRenderBox =
       buttonKey.currentContext!.findRenderObject() as RenderBox;
       final Offset buttonPosition = buttonRenderBox.localToGlobal(Offset.zero);
-      final Size buttonSize = buttonRenderBox.size;
+      final Size buttonSize = globalSize(buttonRenderBox);
 
       void apply() {
         ref.read(editorSetupProvider.notifier).setTool(editorIndex, toolIndex, tool.copyWith(penType: penType, autoLine: autoline, straightLineXYAlign: straightLineXYAlign, shapeRecognition: shapeRecognition, scratchToErase: scratchToErase, finger: finger));
@@ -435,7 +436,7 @@ mixin ToolOptionsMenus<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       final RenderBox buttonRenderBox =
       buttonKey.currentContext!.findRenderObject() as RenderBox;
       final Offset buttonPosition = buttonRenderBox.localToGlobal(Offset.zero);
-      final Size buttonSize = buttonRenderBox.size;
+      final Size buttonSize = globalSize(buttonRenderBox);
 
       void apply() {
         ref.read(editorSetupProvider.notifier).setTool(editorIndex, toolIndex, tool.copyWith(shape: shape, shapeOrigin: shapeOrigin, snapToGrid: snapToGrid, gridSize: gridSize, finger: finger));
@@ -539,7 +540,7 @@ mixin ToolOptionsMenus<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       final RenderBox buttonRenderBox =
       buttonKey.currentContext!.findRenderObject() as RenderBox;
       final Offset buttonPosition = buttonRenderBox.localToGlobal(Offset.zero);
-      final Size buttonSize = buttonRenderBox.size;
+      final Size buttonSize = globalSize(buttonRenderBox);
 
       void apply() {
         // copyWith keeps the remembered curve values (amplitude, period, spacing)
@@ -648,7 +649,7 @@ mixin ToolOptionsMenus<T extends ConsumerStatefulWidget> on ConsumerState<T> {
     final position = box.localToGlobal(Offset.zero);
     showMenu(
       context: context,
-      position: RelativeRect.fromLTRB(position.dx, position.dy + box.size.height, position.dx + box.size.width, position.dy),
+      position: RelativeRect.fromLTRB(position.dx, position.dy + globalSize(box).height, position.dx + globalSize(box).width, position.dy),
       items: [
         PopupMenuItem(
           enabled: false,
@@ -693,7 +694,7 @@ mixin ToolOptionsMenus<T extends ConsumerStatefulWidget> on ConsumerState<T> {
       final RenderBox buttonRenderBox =
       buttonKey.currentContext!.findRenderObject() as RenderBox;
       final Offset buttonPosition = buttonRenderBox.localToGlobal(Offset.zero);
-      final Size buttonSize = buttonRenderBox.size;
+      final Size buttonSize = globalSize(buttonRenderBox);
 
       double tempWidth = currentWidth;
       bool finger = tool.finger;

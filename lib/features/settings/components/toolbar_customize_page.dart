@@ -1,3 +1,4 @@
+import 'package:frognotes/features/editor/models/tools/image_tool.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -591,6 +592,7 @@ class _ToolbarCustomizePageState extends ConsumerState<ToolbarCustomizePage> wit
       (toolVisual(ShapeTool()), l.toolbar_shape, _NewItemDrag(ToolbarItemKind.tool, () => ShapeTool())),
       (toolVisual(LineTool()), l.toolbar_line, _NewItemDrag(ToolbarItemKind.tool, () => LineTool())),
       (toolVisual(TextTool()), l.toolbar_text, _NewItemDrag(ToolbarItemKind.tool, () => TextTool())),
+      (toolVisual(ImageTool()), l.toolbar_image, _NewItemDrag(ToolbarItemKind.tool, () => ImageTool())),
       (toolVisual(DiagramTool()), l.toolbar_diagram, _NewItemDrag(ToolbarItemKind.tool, () => DiagramTool())),
       (toolVisual(LaserTool()), l.toolbar_laser, _NewItemDrag(ToolbarItemKind.tool, () => LaserTool())),
     ];

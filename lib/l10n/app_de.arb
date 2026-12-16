@@ -18,6 +18,8 @@
 
      "dark_mode": "Dunkler Modus",
      "accent_color": "Akzentfarbe",
+     "top_bar_size": "Größe der oberen Leiste",
+     "top_bar_size_hint": "Tabs, Dateimanager- und Editorleiste samt Symbolen",
      "advanced_color_settings": "Erweiterte Farbeinstellungen",
      "primary_color": "Primärfarbe",
      "on_primary_color": "Über Primärfarbe",
@@ -366,6 +368,7 @@
   "exporting_pdf": "Exportiere Seite {done} von {total}",
   "pdf_exported_to": "PDF exportiert nach: {path}",
   "toolbar_diagram": "Diagramm",
+  "toolbar_image": "Bild",
   "diagram_menu_title": "Diagramme",
   "diagram_on_page": "Auf der Seite",
   "diagram_own_page": "Auf neuer Seite",

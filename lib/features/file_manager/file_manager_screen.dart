@@ -8,6 +8,7 @@ import 'package:path/path.dart' as path;
 
 import 'package:flutter/material.dart';
 import 'package:frognotes/features/file_manager/components/top_bar/file_manager_top_bar.dart';
+import 'package:frognotes/core/components/top_bar_zoom.dart';
 import 'package:frognotes/features/file_manager/components/top_bar/file_manager_top_bar_edit.dart';
 import 'package:frognotes/features/file_manager/components/top_bar/file_manager_move_bar.dart';
 import 'package:frognotes/features/file_manager/components/top_bar/file_manager_copy_bar.dart';
@@ -344,11 +345,11 @@ class _FileManagerState extends ConsumerState<FileManager> {
 
     // System back is handled by the app shell (AppShell).
     return Scaffold(
-      appBar                                                                   //depending on user long clicked on contents, display a normal top bar, or the topbar for editing/moving files
-          :mode == 1 ? FileManagerTopBarEdit(onCancelSelection: _cancelSelection, numberOfSelectedFiles: selectedFiles.length, onDeleteSelected: _deleteSelected, onSelectAll: _selectAll, selectedFiles: selectedFiles, onSetMode: _setMode, onMoveSetup: _moveSetup, onCopySetup: _copySetup, currentDir: currentDir!, onLoadDir: _loadDir, onExportFiles: exportFilesWithPicker)
+      appBar: ZoomedTopBar(child:                                              //depending on user long clicked on contents, display a normal top bar, or the topbar for editing/moving files
+          mode == 1 ? FileManagerTopBarEdit(onCancelSelection: _cancelSelection, numberOfSelectedFiles: selectedFiles.length, onDeleteSelected: _deleteSelected, onSelectAll: _selectAll, selectedFiles: selectedFiles, onSetMode: _setMode, onMoveSetup: _moveSetup, onCopySetup: _copySetup, currentDir: currentDir!, onLoadDir: _loadDir, onExportFiles: exportFilesWithPicker)
           :mode ==2 ? FileManagerMoveBar(onCancelSelection: _cancelSelection, currentDir: currentDir!, onLoadDir: _loadDir, onMoveEntities: _moveEntities,)
           :mode ==3 ? FileManagerCopyBar(onCancelSelection: _cancelSelection, currentDir: currentDir!, onLoadDir: _loadDir, onCopyEntities: _copyEntities,)
-          :FileManagerTopBar(currentDir: currentDir!, onLoadDir: _loadDir, onImportFiles: importFilesWithPicker,),
+          :FileManagerTopBar(currentDir: currentDir!, onLoadDir: _loadDir, onImportFiles: importFilesWithPicker,)),
 
       body: Column(
         children: [

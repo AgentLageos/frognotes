@@ -1,11 +1,6 @@
-import 'dart:io';
-
 import 'package:frognotes/features/editor/components/top_bar/editor_top_bar_panel.dart';
 import 'package:frognotes/features/editor/models/page/document_model.dart';
-import 'package:frognotes/features/editor/models/page/image_model.dart';
 import 'package:flutter/material.dart';
-// for PointerDeviceKind
-import 'dart:ui' as ui;
 
 
 import 'package:frognotes/features/editor/components/top_bar/drop_down_menu_button.dart';
@@ -15,7 +10,7 @@ import 'package:frognotes/features/editor/export/export_pdf_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frognotes/core/providers/global_providers.dart';
 import 'package:frognotes/core/backup/backup_notifier.dart';
-import 'package:image_picker/image_picker.dart';
+import 'package:frognotes/features/editor/components/image_insert.dart';
 
 
 
@@ -165,69 +160,15 @@ class EditorTopBar extends ConsumerWidget implements PreferredSizeWidget {
   }
 
 
-  final ImagePicker _picker = ImagePicker();
-
-
-
+  /// "Import Image" in the menu: into the current page, at its top left (the image tool places
+  /// one where the page is tapped).
   Future<void> importImage(BuildContext context, WidgetRef ref) async {
-
-    final text = AppLocalizations.of(context)!;
-
-    final source = await showModalBottomSheet<ImageSource>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Wrap(
-          children: [
-            ListTile(
-              leading: Icon(Icons.photo_library),
-              title: Text(text.gallery),
-              onTap: () => Navigator.pop(context, ImageSource.gallery),
-            ),
-            ListTile(
-              leading: Icon(Icons.camera_alt),
-              title: Text(text.camera),
-              onTap: () => Navigator.pop(context, ImageSource.camera),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    if (source != null) {
-      final XFile? pickedFile = await _picker.pickImage(source: source);
-      if (pickedFile != null) {
-        final bytes = File(pickedFile.path).readAsBytesSync();
-
-        {
-          // Only the size is read here (no decoded picture is kept, see DecodedImages).
-          final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
-          final descriptor = await ui.ImageDescriptor.encoded(buffer);
-          final aspect = descriptor.height / descriptor.width;
-          descriptor.dispose();
-          buffer.dispose();
-
-          // Insert into the current page. Look it up by ID after the awaits: `pages` only holds
-          // the loaded window around the current page, so its positions say nothing about which
-          // page is current, and the window may have changed while decoding.
-          final doc = ref.read(documentProvider(docID));
-          if (doc.currentPageIndex < 0 || doc.currentPageIndex >= doc.pageList.length) return;
-          final pageID = doc.pageList[doc.currentPageIndex];
-          final pageIndex = doc.pages.indexWhere((p) => p.pageID == pageID && !p.isTemp);
-          if (pageIndex == -1) {
-            print("editor_top_bar: importImage: current page $pageID is not loaded, image not inserted");
-            return;
-          }
-          final page = doc.pages[pageIndex];
-          //imageDecoded.width.toDouble()/100
-          await ref.read(documentProvider(docID).notifier).modifyElements(pageID, [], [ImageModel(height: aspect*page.pageWidth*0.8, width: page.pageWidth*0.8, position: Offset(page.pageWidth*0.1,page.pageHeight*0.1), rotation: 0, encodedBytes: bytes)], [], []);
-
-
-        }
-
-      } else {
-        print("No Image Selected");
-      }
-    }
+    final image = await pickImage(context);
+    if (image == null) return;
+    // Look the current page up after the picker: the loaded window may have changed meanwhile.
+    final doc = ref.read(documentProvider(docID));
+    if (doc.currentPageIndex < 0 || doc.currentPageIndex >= doc.pageList.length) return;
+    await insertImage(ref, docID, doc.pageList[doc.currentPageIndex], image);
   }
 
 

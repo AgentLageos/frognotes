@@ -17,6 +17,8 @@
 
   "dark_mode": "Dark Mode",
   "accent_color": "Accent Color",
+  "top_bar_size": "Top bar size",
+  "top_bar_size_hint": "Tabs, file manager and editor bars, with their icons",
   "advanced_color_settings": "Advanced Color Settings",
   "primary_color": "Primary Color",
   "on_primary_color": "On Top Primary Color",
@@ -395,6 +397,7 @@
   "pdf_exported_to": "PDF exported to: {path}",
   "@pdf_exported_to": {"placeholders": {"path": {"type": "String"}}},
   "toolbar_diagram": "Diagram",
+  "toolbar_image": "Image",
   "diagram_menu_title": "Diagrams",
   "diagram_on_page": "On the page",
   "diagram_own_page": "On a new page",

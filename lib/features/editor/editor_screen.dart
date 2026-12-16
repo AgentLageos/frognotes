@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 
 import 'package:frognotes/custom_widgets/custom_interactive_viewer.dart';
 import 'package:frognotes/features/editor/components/top_bar/editor_top_bar.dart';
+import 'package:frognotes/core/components/top_bar_zoom.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:frognotes/features/editor/models/tools/tool.dart';
@@ -136,9 +137,7 @@ class _EditorState extends ConsumerState<Editor> {
     return Scaffold(
       //backgroundColor: Colors.grey[300],                                //background behind pages
       backgroundColor: HSLColor.fromColor(Theme.of(context).colorScheme.surface).withLightness((HSLColor.fromColor(Theme.of(context).colorScheme.surface).lightness * 0.8).clamp(0.0, 1.0)).toColor(),
-      appBar: EditorTopBar(docID: docID, onOpenPageGrid: _openPageGrid,
-          //onAddPage: _addPage, onRemovePage: _removePage, onSave: saveAsBnf, onUndo: undo, onRedo: redo, currentPage: currentPage, page: _documentWidgetKey.currentState?.getPage(currentPage.value)
-      ),           //topbar menu
+      appBar: ZoomedTopBar(child: EditorTopBar(docID: docID, onOpenPageGrid: _openPageGrid)),           //topbar menu
       body: LayoutBuilder(                                              //pages
           builder: (context, constraints) {
 

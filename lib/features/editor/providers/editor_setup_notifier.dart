@@ -1,3 +1,4 @@
+import 'package:frognotes/features/editor/models/tools/image_tool.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -350,6 +351,7 @@ class EditorSetupNotifier extends Notifier<List<EditorSetup>> {
           'pagePresets' : setup.pagePresets.map((p) => p.toJson()).toList(),
           'textToolOffered': true,
           'diagramToolOffered': true,
+          'imageToolOffered': true,
         };
       }).toList(),
     };
@@ -390,8 +392,10 @@ class EditorSetupNotifier extends Notifier<List<EditorSetup>> {
       setupsJson.map((setupJson) async {
         return EditorSetup(
           selectorPools: List<int>.from(setupJson['selectorPools']),
-          tools: withDiagramTool(withTextTool(toolsFromJson(setupJson['tools']), offered: setupJson['textToolOffered'] == true),
-              offered: setupJson['diagramToolOffered'] == true),
+          tools: withImageTool(
+              withDiagramTool(withTextTool(toolsFromJson(setupJson['tools']), offered: setupJson['textToolOffered'] == true),
+                  offered: setupJson['diagramToolOffered'] == true),
+              offered: setupJson['imageToolOffered'] == true),
           toolIndex: setupJson['toolIndex'],
           widths: List<double>.from(setupJson['widths']),
           widthIndex: setupJson['widthIndex'],
@@ -432,6 +436,16 @@ class EditorSetupNotifier extends Notifier<List<EditorSetup>> {
     return [...tools]..insert(laser < 0 ? tools.length : laser, DiagramTool());
   }
 
+  /// Toolbars saved before the image tool existed get it once (after the text tool, else before
+  /// the laser, else at the end); removed afterwards it stays removed.
+  static List<Tool> withImageTool(List<Tool> tools, {required bool offered}) {
+    if (offered || tools.any((t) => t is ImageTool)) return tools;
+    final text = tools.indexWhere((t) => t is TextTool);
+    final laser = tools.indexWhere((t) => t is LaserTool);
+    final at = text >= 0 ? text + 1 : (laser < 0 ? tools.length : laser);
+    return [...tools]..insert(at, ImageTool());
+  }
+
   List<Tool> toolsFromJson(List jsonList) {
     return jsonList.map<Tool>((json) {
       switch (json['type']) {
@@ -451,6 +465,8 @@ class EditorSetupNotifier extends Notifier<List<EditorSetup>> {
           return TextTool.fromJson(json);
         case 'DiagramTool':
           return DiagramTool.fromJson(json);
+        case 'ImageTool':
+          return ImageTool.fromJson(json);
         default:
           return PenTool.fromJson(json);
       }

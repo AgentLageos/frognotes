@@ -1,3 +1,4 @@
+import 'package:frognotes/core/components/top_bar_zoom.dart' show minTopBarScale, maxTopBarScale;
 import 'dart:convert';
 import 'dart:io';
 import 'package:frognotes/features/settings/models/settings.dart';
@@ -243,6 +244,15 @@ class SettingsNotifier extends Notifier<Settings> {
   }
 
 
+  /// Applies right away; [persist] writes the config (once the slider is released).
+  Future<void> setTopBarScale(double value, {bool persist = true}) async {
+    state = state.copyWith(topBarScale: value);
+    if (!persist) return;
+    final config = await loadConfig();
+    config['topBarScale'] = value;
+    await file.writeAsString(jsonEncode(config), flush: true,);
+  }
+
   Future<void> setDebugMode(bool value) async {
     state = state.copyWith(debugMode: value);
     final config = await loadConfig();
@@ -374,6 +384,9 @@ class SettingsNotifier extends Notifier<Settings> {
           : Settings.defaultUndoSteps,
       fileManagerGrid: config['fileManagerGrid'] != false,
       thumbnailPage: ThumbnailPage.fromConfig(config['thumbnailPage']),
+      topBarScale: config['topBarScale'] is num
+          ? (config['topBarScale'] as num).toDouble().clamp(minTopBarScale, maxTopBarScale)
+          : 1.0,
       theme: ThemeData(colorScheme: ColorScheme(
         brightness: brightness,
         primary: Color(config['primary']),

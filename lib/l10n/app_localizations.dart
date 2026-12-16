@@ -167,6 +167,18 @@ abstract class AppLocalizations {
   /// **'Accent Color'**
   String get accent_color;
 
+  /// No description provided for @top_bar_size.
+  ///
+  /// In en, this message translates to:
+  /// **'Top bar size'**
+  String get top_bar_size;
+
+  /// No description provided for @top_bar_size_hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tabs, file manager and editor bars, with their icons'**
+  String get top_bar_size_hint;
+
   /// No description provided for @advanced_color_settings.
   ///
   /// In en, this message translates to:
@@ -2062,6 +2074,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Diagram'**
   String get toolbar_diagram;
+
+  /// No description provided for @toolbar_image.
+  ///
+  /// In en, this message translates to:
+  /// **'Image'**
+  String get toolbar_image;
 
   /// No description provided for @diagram_menu_title.
   ///

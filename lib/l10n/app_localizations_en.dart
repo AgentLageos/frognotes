@@ -45,6 +45,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accent_color => 'Accent Color';
 
   @override
+  String get top_bar_size => 'Top bar size';
+
+  @override
+  String get top_bar_size_hint => 'Tabs, file manager and editor bars, with their icons';
+
+  @override
   String get advanced_color_settings => 'Advanced Color Settings';
 
   @override
@@ -1047,6 +1053,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get toolbar_diagram => 'Diagram';
+
+  @override
+  String get toolbar_image => 'Image';
 
   @override
   String get diagram_menu_title => 'Diagrams';

@@ -9,6 +9,7 @@ import '../file_manager/file_manager_screen.dart';
 import '../file_manager/providers/pdf_import_notifier.dart';
 import '../tutorial/tutorial.dart';
 import '../../core/providers/global_providers.dart';
+import '../../core/components/top_bar_zoom.dart';
 import 'package:path/path.dart' as p;
 import 'tabs_notifier.dart';
 
@@ -82,9 +83,9 @@ class _AppShellState extends ConsumerState<AppShell> {
                         child: tab.isLoaded
                             ? Editor(key: ValueKey(('doc', tab.docID)), docID: tab.docID!)
                             : tab.isDocument
-                                // unloaded (TB-03): opened again when shown
-                                ? const Scaffold(body: Center(child: CircularProgressIndicator()))
-                                : FileManager(key: const ValueKey('files'), tabID: tab.id),
+                            // unloaded (TB-03): opened again when shown
+                            ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+                            : FileManager(key: const ValueKey('files'), tabID: tab.id),
                       ),
                     ),
                 ],
@@ -103,9 +104,13 @@ class TabStrip extends ConsumerWidget {
 
   static const double height = 30;
 
+  /// The part of the status bar's height the tabs reach into.
+  static const double statusBarOverlap = 0.25;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tabs = ref.watch(tabsProvider);
+    final scale = ref.watch(settingsProvider.select((s) => s.topBarScale));
     final scheme = Theme.of(context).colorScheme;
     // A slightly shifted shade of the primary color, so the active tab (primary) stands out a
     // little and merges into the screen's top bar below it.
@@ -128,50 +133,63 @@ class TabStrip extends ConsumerWidget {
       value: stripIsDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Material(
         color: stripColor,
-        child: SafeArea(
-          bottom: false,
-          child: SizedBox(
-            height: height,
-            child: ReorderableListView.builder(
-              scrollDirection: Axis.horizontal,
-              buildDefaultDragHandles: false,
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              itemCount: tabs.tabs.length,
-              onReorderItem: (from, to) => ref.read(tabsProvider.notifier).moveTab(tabs.tabs[from].id, to),
-              itemBuilder: (context, index) {
-                final tab = tabs.tabs[index];
-                final chip = Align(
-                  alignment: Alignment.bottomCenter,
-                  child: _TabChip(
-                    tab: tab,
-                    active: tab.id == tabs.activeID,
-                    closable: canCloseLast,
-                    activeColor: scheme.primary,
-                    activeTextColor: scheme.onPrimary,
-                    inactiveTextColor: inactiveColor,
+        // The tabs reach a little into the status bar's area: its icons sit in the middle of it,
+        // so its lower part is empty and would only add a gap above the tabs.
+        child: Padding(
+          padding: EdgeInsets.only(top: MediaQuery.viewPaddingOf(context).top * (1 - statusBarOverlap)),
+          child: SafeArea(
+            top: false,
+            bottom: false,
+            child: TopBarZoom(
+              child: SizedBox(
+                height: height,
+                child: ReorderableListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  buildDefaultDragHandles: false,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  itemCount: tabs.tabs.length,
+                  onReorderItem: (from, to) => ref.read(tabsProvider.notifier).moveTab(tabs.tabs[from].id, to),
+                  itemBuilder: (context, index) {
+                    final tab = tabs.tabs[index];
+                    final chip = Align(
+                      alignment: Alignment.bottomCenter,
+                      child: _TabChip(
+                        tab: tab,
+                        active: tab.id == tabs.activeID,
+                        closable: canCloseLast,
+                        activeColor: scheme.primary,
+                        activeTextColor: scheme.onPrimary,
+                        inactiveTextColor: inactiveColor,
+                      ),
+                    );
+                    return dragAtOnce
+                        ? ReorderableDragStartListener(key: ValueKey(tab.id), index: index, child: chip)
+                        : ReorderableDelayedDragStartListener(key: ValueKey(tab.id), index: index, child: chip);
+                  },
+                  // The dragged tab floats over the strip in the strip's color.
+                  proxyDecorator: (child, index, animation) => AnimatedBuilder(
+                    animation: animation,
+                    // The proxy floats in the overlay, outside the strip's zoom.
+                    builder: (context, child) => Transform.scale(
+                      scale: scale,
+                      alignment: Alignment.topLeft,
+                      child: Material(
+                        color: stripColor,
+                        elevation: 6 * Curves.easeInOut.transform(animation.value),
+                        borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+                        child: child,
+                      ),
+                    ),
+                    child: child,
                   ),
-                );
-                return dragAtOnce
-                    ? ReorderableDragStartListener(key: ValueKey(tab.id), index: index, child: chip)
-                    : ReorderableDelayedDragStartListener(key: ValueKey(tab.id), index: index, child: chip);
-              },
-              // The dragged tab floats over the strip in the strip's color.
-              proxyDecorator: (child, index, animation) => AnimatedBuilder(
-                animation: animation,
-                builder: (context, child) => Material(
-                  color: stripColor,
-                  elevation: 6 * Curves.easeInOut.transform(animation.value),
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
-                  child: child,
+                  footer: IconButton(
+                    tooltip: AppLocalizations.of(context)!.new_tab,
+                    onPressed: () => ref.read(tabsProvider.notifier).addFileManagerTab(),
+                    icon: Icon(Icons.add, size: 20, color: inactiveColor),
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints.tightFor(width: 36, height: height),
+                  ),
                 ),
-                child: child,
-              ),
-              footer: IconButton(
-                tooltip: AppLocalizations.of(context)!.new_tab,
-                onPressed: () => ref.read(tabsProvider.notifier).addFileManagerTab(),
-                icon: Icon(Icons.add, size: 20, color: inactiveColor),
-                padding: EdgeInsets.zero,
-                constraints: const BoxConstraints.tightFor(width: 36, height: height),
               ),
             ),
           ),

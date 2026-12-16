@@ -91,6 +91,9 @@ class Settings {
   /// The page of a note shown as its thumbnail.
   final ThumbnailPage thumbnailPage;
 
+  /// Zoom of the tab strip and the top bars (icons, text and touch targets), 1 = original size.
+  final double topBarScale;
+
 
 
 
@@ -121,6 +124,7 @@ class Settings {
     int? undoSteps,
     bool? fileManagerGrid,
     ThumbnailPage? thumbnailPage,
+    double? topBarScale,
     ThemeData? theme,
     bool? restartRequest,
   }) : darkMode = darkMode ?? false,
@@ -148,6 +152,7 @@ class Settings {
         undoSteps = undoSteps ?? defaultUndoSteps,
         fileManagerGrid = fileManagerGrid ?? true,
         thumbnailPage = thumbnailPage ?? ThumbnailPage.first,
+        topBarScale = topBarScale ?? 1.0,
         theme = theme ?? ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue ,brightness: Brightness.light,)),
         restartRequest = restartRequest ?? false
   ;
@@ -180,6 +185,7 @@ class Settings {
     int? undoSteps,
     bool? fileManagerGrid,
     ThumbnailPage? thumbnailPage,
+    double? topBarScale,
     ThemeData? theme,
     bool? restartRequest,
 
@@ -211,6 +217,7 @@ class Settings {
       undoSteps: undoSteps ?? this.undoSteps,
       fileManagerGrid: fileManagerGrid ?? this.fileManagerGrid,
       thumbnailPage: thumbnailPage ?? this.thumbnailPage,
+      topBarScale: topBarScale ?? this.topBarScale,
       theme: theme ?? this.theme,
       restartRequest: restartRequest ?? this.restartRequest,
 

@@ -1,3 +1,4 @@
+import 'package:frognotes/features/editor/models/tools/image_tool.dart';
 import 'package:frognotes/features/editor/models/tools/eraser_tool.dart';
 import 'package:frognotes/features/editor/models/tools/laser_tool.dart';
 import 'package:frognotes/features/editor/models/tools/pen_tool.dart';
@@ -197,6 +198,14 @@ class ToolButton extends ConsumerWidget {   //widget for displaying tools
         alignment: Alignment.center,
         decoration: BoxDecoration(shape: BoxShape.circle, color: backgroundColor),
         child: Icon(Icons.stacked_line_chart, color: iconColor),
+      );
+    }
+
+    else if (tool is ImageTool) {
+      return Container(
+        alignment: Alignment.center,
+        decoration: BoxDecoration(shape: BoxShape.circle, color: backgroundColor),
+        child: Icon(Icons.image_outlined, color: iconColor),
       );
     }
 
