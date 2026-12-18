@@ -16,6 +16,9 @@ import 'buttons/create_new_file_button.dart' show showNewDocumentDialog;
 import 'document_thumbnail.dart';
 import 'pdf_import_banner.dart';
 
+/// The note being opened from a file manager, or null; its entry shows a spinner meanwhile.
+final ValueNotifier<String?> _opening = ValueNotifier(null);
+
 class FileManagerList extends ConsumerWidget implements PreferredSizeWidget {
 
 
@@ -140,6 +143,7 @@ class FileManagerList extends ConsumerWidget implements PreferredSizeWidget {
         ),
       ),
       subtitle: modified == null ? null : Text(_modifiedText(modified, locale)),
+      trailing: isDir ? null : _OpeningSpinner(path: f.path),
       tileColor: isSelected ? Theme.of(context).colorScheme.primaryContainer.withAlpha(128) : null,
       onLongPress: () => _onLongPress(context, ref, f),
       onTap: () => _onTap(context, ref, f, isDir),
@@ -192,6 +196,7 @@ class FileManagerList extends ConsumerWidget implements PreferredSizeWidget {
                   fit: StackFit.expand,
                   children: [
                     preview,
+                    if (!isDir) Center(child: _OpeningSpinner(path: f.path)),
                     if (mode == 1)
                       Positioned(
                         top: 4,
@@ -250,22 +255,19 @@ class FileManagerList extends ConsumerWidget implements PreferredSizeWidget {
       onLoadDir?.call(Directory(f.path));
     } else if (f.path.endsWith('.bnf') || f.path.endsWith('.bnf2')) {
       if (blockedByPdfImport(context, ref)) return;
-      final stringFile = f.path;
-
-      // Opening turns this tab into the editor, so this file manager (and its context)
-      // is gone afterwards; the navigator is kept to close the loading page.
-      final navigator = Navigator.of(context);
-      navigator.push(MaterialPageRoute(builder: (_) => const LoadingPage()),);
-
+      if (_opening.value != null) return;                 //one note at a time
+      // No loading page (a route) while the note opens: pushing a route and popping it right
+      // after the tab turned into the editor makes the Windows window stop showing new frames
+      // (Flutter 3.50). The entry shows a spinner instead.
+      _opening.value = f.path;
       try {
-        await ref.read(tabsProvider.notifier).openDocument(tabID, stringFile);    //false: the file is gone
+        await ref.read(tabsProvider.notifier).openDocument(tabID, f.path);    //false: the file is gone
       } catch (e) {
         print("file_manager_list: open failed: $e");
-        navigator.pop();       //close the loading page
         if (context.mounted) await _showOpenErrorDialog(context, e);
-        return;
+      } finally {
+        _opening.value = null;
       }
-      navigator.pop();         //close the loading page
 
     } else if (f.path.toLowerCase().endsWith('.pdf')) {
       if (blockedByPdfImport(context, ref)) return;      //one import at a time
@@ -347,12 +349,16 @@ class FileManagerList extends ConsumerWidget implements PreferredSizeWidget {
 }
 
 
-/// Spinner shown while a note opens.
-class LoadingPage extends StatelessWidget {
-  const LoadingPage({super.key});
+/// A small spinner while the note at [path] opens (see [_opening]); empty otherwise.
+class _OpeningSpinner extends StatelessWidget {
+  const _OpeningSpinner({required this.path});
+  final String path;
 
   @override
-  Widget build(BuildContext context) {
-    return const Scaffold(body: Center(child: CircularProgressIndicator()));
-  }
+  Widget build(BuildContext context) => ValueListenableBuilder<String?>(
+        valueListenable: _opening,
+        builder: (context, opening, _) => opening == path
+            ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 3))
+            : const SizedBox.shrink(),
+      );
 }
