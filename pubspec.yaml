@@ -89,7 +89,7 @@ flutter:
 
 
   assets:
-    - assets/icon/
+    # assets/icon/bn_a5.png is only the source for flutter_launcher_icons, not bundled.
     # Licenses of pdfium and the libraries in it (shown on the license page, main.dart).
     - assets/licenses/pdfium/
 

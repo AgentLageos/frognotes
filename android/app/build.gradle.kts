@@ -45,7 +45,8 @@ android {
         //minSdk = flutter.minSdkVersion
         //targetSdk = flutter.targetSdkVersion
         minSdk = flutter.minSdkVersion
-        targetSdk = 35
+        // Google Play requires a recent target API level for new apps and updates.
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
@@ -64,6 +65,11 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
+            // Symbol tables of the native libraries (Rust renderer, pdfium, Flutter) go into the
+            // app bundle, so Play Console can show readable native crash stacks.
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
         }
     }
 }
