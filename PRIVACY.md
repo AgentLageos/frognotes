@@ -2,8 +2,8 @@
 
 Effective date: 28 December 2026
 
-FrogNotes is a free, open-source note-taking app developed by Lageos Apps
-(AgentLageos on GitHub, https://github.com/AgentLageos). This policy applies to FrogNotes on all platforms, including the
+FrogNotes is a free, open-source note-taking app developed by AgentLageos
+(https://github.com/AgentLageos). This policy applies to FrogNotes on all platforms, including the
 version distributed through Google Play.
 
 ## Summary
