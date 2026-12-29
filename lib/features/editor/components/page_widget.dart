@@ -844,8 +844,10 @@ class PageWidgetState extends ConsumerState<PageWidget> {
     //prevents writing next to page
 
 
+    // A mouse acts like a finger. It isn't counted in activePointers when it edits a selection,
+    // so it is checked by kind (else selections can't be moved or resized with a mouse).
     if (event.kind == PointerDeviceKind.stylus || event.kind == PointerDeviceKind.invertedStylus ||
-        selectedTool.finger && (event.kind == PointerDeviceKind.touch || activePointers == 1)) {
+        selectedTool.finger && (event.kind == PointerDeviceKind.touch || event.kind == PointerDeviceKind.mouse || activePointers == 1)) {
       final RenderBox canvasBox = _canvasKey.currentContext!.findRenderObject() as RenderBox;
       final Offset localPosition = canvasBox.globalToLocal(event.position);
 
@@ -867,7 +869,7 @@ class PageWidgetState extends ConsumerState<PageWidget> {
         }
         else if (selectedTool.penType == PenType.pencil) {
           // Pressure changes the width (like the fountain pen); drawn see-through with grain (ET-04).
-          addPointsToActiveStrokes(color, PointModel(pos: localPosition, width: event.kind == PointerDeviceKind.touch ? width : _pressureWidth(width, event.pressure)), ink: StrokeInk.pencil);
+          addPointsToActiveStrokes(color, PointModel(pos: localPosition, width: event.kind == PointerDeviceKind.touch || event.kind == PointerDeviceKind.mouse ? width : _pressureWidth(width, event.pressure)), ink: StrokeInk.pencil);
         }
         else if (selectedTool.penType == PenType.fountain) {
           // pressure curve, smoothed over the distance moved (see FountainPen)
@@ -2304,11 +2306,11 @@ class PageWidgetState extends ConsumerState<PageWidget> {
     activeStrokes = [_curve!.toStroke(strokeID: _curveStrokeID)];
   }
 
-  /// Pointers that act on an open curve: the stylus, and fingers if the tool draws with them
-  /// (other touches pan and zoom).
+  /// Pointers that act on an open curve: the stylus, and fingers and the mouse if the tool draws
+  /// with them (other touches pan and zoom).
   bool _takesCurveTouch(PointerEvent event, Tool tool) =>
       event.kind == PointerDeviceKind.stylus || event.kind == PointerDeviceKind.invertedStylus ||
-      (tool.finger && event.kind == PointerDeviceKind.touch);
+      (tool.finger && (event.kind == PointerDeviceKind.touch || event.kind == PointerDeviceKind.mouse));
 
   /// A touch on an open curve: grabs a handle or the curve, or commits it (touch next to it).
   void _curvePointerDown(PointerEvent event) {
