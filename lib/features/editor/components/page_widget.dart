@@ -35,6 +35,7 @@ import 'package:frognotes/features/editor/rendering/mesh_page_renderer.dart' sho
 
 import '../models/tools/line_tool.dart';
 import '../editing/line_curve.dart';
+import '../editing/polygon_shape.dart';
 import '../editing/arc_curve.dart';
 import '../editing/fountain_pen.dart';
 import '../editing/scratch_erase.dart';
@@ -1922,6 +1923,27 @@ class PageWidgetState extends ConsumerState<PageWidget> {
 
   Offset initialPosition = Offset(0,0);
 
+  /// The pentagon, hexagon or octagon being drawn from [from] to [to]: in the box between them,
+  /// or ([centered]) around [from] through the distance to [to]. With snapping, the dragged
+  /// points go on the grid and the corners that can do so with it (see [polygonCorners]).
+  void _setPolygon(ShapeTool tool, Offset from, Offset to, {required bool centered}) {
+    final grid = tool.snapToGrid ? tool.gridSize : null;
+    Offset snap(Offset o) => grid == null ? o : Offset((o.dx / grid).roundToDouble() * grid, (o.dy / grid).roundToDouble() * grid);
+    final List<Offset> corners;
+    if (centered) {
+      final r = (to - from).distance;
+      corners = polygonCorners(tool.shape, snap(from), r, r, grid: grid);
+    } else {
+      final a = snap(from), b = snap(to);
+      final half = (b - a) / 2;
+      corners = polygonCorners(tool.shape, a + half, half.dx, half.dy, grid: grid);
+    }
+    final points = activeStrokes.last.points;
+    for (var i = 0; i < corners.length; i++) {
+      points[i] = points[i].copyWith(pos: corners[i]);
+    }
+  }
+
   void addShapePointsToActiveStroke(ShapeTool tool, Color color, PointModel point) {
     final grid = tool.gridSize;
 
@@ -1993,42 +2015,8 @@ class PageWidgetState extends ConsumerState<PageWidget> {
         activeStrokes.last.points[1] = activeStrokes.last.points[1].copyWith(pos: Offset(point.pos.dx, activeStrokes.last.points[0].pos.dy));
         activeStrokes.last.points[2] = activeStrokes.last.points[2].copyWith(pos: Offset((point.pos-(point.pos-activeStrokes.last.points[0].pos)/2).dx, (activeStrokes.last.points[0].pos-activeStrokes.last.points[0].pos+point.pos).dy));
       }
-      else if(tool.shape == ShapeShape.pentagon) {
-        final middlePoint = initialPosition+(point.pos-initialPosition)/2;
-        final dx = (point.pos-middlePoint).dx;
-        final dy = (point.pos-middlePoint).dy;
-        activeStrokes.last.points[0] = activeStrokes.last.points[0].copyWith(pos: middlePoint+Offset(0, -dy));
-        activeStrokes.last.points[5] = activeStrokes.last.points[5].copyWith(pos: activeStrokes.last.points[0].pos);
-        activeStrokes.last.points[1] = activeStrokes.last.points[1].copyWith(pos: middlePoint+Offset(dx*sin(2*pi*1/5), -dy*cos(2*pi*1/5)));
-        activeStrokes.last.points[2] = activeStrokes.last.points[2].copyWith(pos: middlePoint+Offset(dx*sin(2*pi*2/5), -dy*cos(2*pi*2/5)));
-        activeStrokes.last.points[3] = activeStrokes.last.points[3].copyWith(pos: middlePoint+Offset(dx*sin(2*pi*3/5), -dy*cos(2*pi*3/5)));
-        activeStrokes.last.points[4] = activeStrokes.last.points[4].copyWith(pos: middlePoint+Offset(dx*sin(2*pi*4/5), -dy*cos(2*pi*4/5)));
-      }
-      else if(tool.shape == ShapeShape.hexagon) {
-        final middlePoint = initialPosition+(point.pos-initialPosition)/2;
-        final dx = (point.pos-middlePoint).dx;
-        final dy = (point.pos-middlePoint).dy;
-        activeStrokes.last.points[0] = activeStrokes.last.points[0].copyWith(pos: middlePoint+Offset(dx*sin(2*pi/12), dy*cos(2*pi/12)));
-        activeStrokes.last.points[6] = activeStrokes.last.points[6].copyWith(pos: activeStrokes.last.points[0].pos);
-        activeStrokes.last.points[1] = activeStrokes.last.points[1].copyWith(pos: middlePoint+Offset(dx*sin(2*pi*3/12), dy*cos(2*pi*3/12)));
-        activeStrokes.last.points[2] = activeStrokes.last.points[2].copyWith(pos: middlePoint+Offset(dx*sin(2*pi*5/12), dy*cos(2*pi*5/12)));
-        activeStrokes.last.points[3] = activeStrokes.last.points[3].copyWith(pos: middlePoint+Offset(dx*sin(2*pi*7/12), dy*cos(2*pi*7/12)));
-        activeStrokes.last.points[4] = activeStrokes.last.points[4].copyWith(pos: middlePoint+Offset(dx*sin(2*pi*9/12), dy*cos(2*pi*9/12)));
-        activeStrokes.last.points[5] = activeStrokes.last.points[5].copyWith(pos: middlePoint+Offset(dx*sin(2*pi*11/12), dy*cos(2*pi*11/12)));
-      }
-      else if(tool.shape == ShapeShape.octagon) {
-        final middlePoint = initialPosition+(point.pos-initialPosition)/2;
-        final dx = (point.pos-middlePoint).dx;
-        final dy = (point.pos-middlePoint).dy;
-        activeStrokes.last.points[0] = activeStrokes.last.points[0].copyWith(pos: middlePoint+Offset(dx*sin(2*pi/16), dy*cos(2*pi/16)));
-        activeStrokes.last.points[8] = activeStrokes.last.points[8].copyWith(pos: activeStrokes.last.points[0].pos);
-        activeStrokes.last.points[1] = activeStrokes.last.points[1].copyWith(pos: middlePoint+Offset(dx*sin(2*pi*3/16), dy*cos(2*pi*3/16)));
-        activeStrokes.last.points[2] = activeStrokes.last.points[2].copyWith(pos: middlePoint+Offset(dx*sin(2*pi*5/16), dy*cos(2*pi*5/16)));
-        activeStrokes.last.points[3] = activeStrokes.last.points[3].copyWith(pos: middlePoint+Offset(dx*sin(2*pi*7/16), dy*cos(2*pi*7/16)));
-        activeStrokes.last.points[4] = activeStrokes.last.points[4].copyWith(pos: middlePoint+Offset(dx*sin(2*pi*9/16), dy*cos(2*pi*9/16)));
-        activeStrokes.last.points[5] = activeStrokes.last.points[5].copyWith(pos: middlePoint+Offset(dx*sin(2*pi*11/16), dy*cos(2*pi*11/16)));
-        activeStrokes.last.points[6] = activeStrokes.last.points[6].copyWith(pos: middlePoint+Offset(dx*sin(2*pi*13/16), dy*cos(2*pi*13/16)));
-        activeStrokes.last.points[7] = activeStrokes.last.points[7].copyWith(pos: middlePoint+Offset(dx*sin(2*pi*15/16), dy*cos(2*pi*15/16)));
+      else if(tool.shape == ShapeShape.pentagon || tool.shape == ShapeShape.hexagon || tool.shape == ShapeShape.octagon) {
+        _setPolygon(tool, initialPosition, point.pos, centered: false);
       }
 
     }
@@ -2089,37 +2077,8 @@ class PageWidgetState extends ConsumerState<PageWidget> {
         activeStrokes.last.points[3] = activeStrokes.last.points[3].copyWith(pos: activeStrokes.last.points[0].pos);
 
       }
-      else if(tool.shape == ShapeShape.pentagon) {
-        final radius = (point.pos-initialPosition).distance;
-        activeStrokes.last.points[0] = activeStrokes.last.points[0].copyWith(pos: initialPosition+Offset(0, -radius));
-        activeStrokes.last.points[5] = activeStrokes.last.points[5].copyWith(pos: activeStrokes.last.points[0].pos);
-        activeStrokes.last.points[1] = activeStrokes.last.points[1].copyWith(pos: initialPosition+Offset(radius*sin(2*pi*1/5), -radius*cos(2*pi*1/5)));
-        activeStrokes.last.points[2] = activeStrokes.last.points[2].copyWith(pos: initialPosition+Offset(radius*sin(2*pi*2/5), -radius*cos(2*pi*2/5)));
-        activeStrokes.last.points[3] = activeStrokes.last.points[3].copyWith(pos: initialPosition+Offset(radius*sin(2*pi*3/5), -radius*cos(2*pi*3/5)));
-        activeStrokes.last.points[4] = activeStrokes.last.points[4].copyWith(pos: initialPosition+Offset(radius*sin(2*pi*4/5), -radius*cos(2*pi*4/5)));
-      }
-      else if(tool.shape == ShapeShape.hexagon) {
-        final radius = (point.pos-initialPosition).distance;
-        activeStrokes.last.points[0] = activeStrokes.last.points[0].copyWith(pos: initialPosition+Offset(radius*sin(2*pi/12), radius*cos(2*pi/12)));
-        activeStrokes.last.points[6] = activeStrokes.last.points[6].copyWith(pos: activeStrokes.last.points[0].pos);
-        activeStrokes.last.points[1] = activeStrokes.last.points[1].copyWith(pos: initialPosition+Offset(radius*sin(2*pi*3/12), radius*cos(2*pi*3/12)));
-        activeStrokes.last.points[2] = activeStrokes.last.points[2].copyWith(pos: initialPosition+Offset(radius*sin(2*pi*5/12), radius*cos(2*pi*5/12)));
-        activeStrokes.last.points[3] = activeStrokes.last.points[3].copyWith(pos: initialPosition+Offset(radius*sin(2*pi*7/12), radius*cos(2*pi*7/12)));
-        activeStrokes.last.points[4] = activeStrokes.last.points[4].copyWith(pos: initialPosition+Offset(radius*sin(2*pi*9/12), radius*cos(2*pi*9/12)));
-        activeStrokes.last.points[5] = activeStrokes.last.points[5].copyWith(pos: initialPosition+Offset(radius*sin(2*pi*11/12), radius*cos(2*pi*11/12)));
-      }
-      else if(tool.shape == ShapeShape.octagon) {
-        final middlePoint = initialPosition;
-        final radius = (point.pos-initialPosition).distance;
-        activeStrokes.last.points[0] = activeStrokes.last.points[0].copyWith(pos: middlePoint+Offset(radius*sin(2*pi/16), radius*cos(2*pi/16)));
-        activeStrokes.last.points[8] = activeStrokes.last.points[8].copyWith(pos: activeStrokes.last.points[0].pos);
-        activeStrokes.last.points[1] = activeStrokes.last.points[1].copyWith(pos: middlePoint+Offset(radius*sin(2*pi*3/16), radius*cos(2*pi*3/16)));
-        activeStrokes.last.points[2] = activeStrokes.last.points[2].copyWith(pos: middlePoint+Offset(radius*sin(2*pi*5/16), radius*cos(2*pi*5/16)));
-        activeStrokes.last.points[3] = activeStrokes.last.points[3].copyWith(pos: middlePoint+Offset(radius*sin(2*pi*7/16), radius*cos(2*pi*7/16)));
-        activeStrokes.last.points[4] = activeStrokes.last.points[4].copyWith(pos: middlePoint+Offset(radius*sin(2*pi*9/16), radius*cos(2*pi*9/16)));
-        activeStrokes.last.points[5] = activeStrokes.last.points[5].copyWith(pos: middlePoint+Offset(radius*sin(2*pi*11/16), radius*cos(2*pi*11/16)));
-        activeStrokes.last.points[6] = activeStrokes.last.points[6].copyWith(pos: middlePoint+Offset(radius*sin(2*pi*13/16), radius*cos(2*pi*13/16)));
-        activeStrokes.last.points[7] = activeStrokes.last.points[7].copyWith(pos: middlePoint+Offset(radius*sin(2*pi*15/16), radius*cos(2*pi*15/16)));
+      else if(tool.shape == ShapeShape.pentagon || tool.shape == ShapeShape.hexagon || tool.shape == ShapeShape.octagon) {
+        _setPolygon(tool, initialPosition, point.pos, centered: true);
       }
     }
 
